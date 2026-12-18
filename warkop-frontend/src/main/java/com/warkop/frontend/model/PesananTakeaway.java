@@ -3,6 +3,8 @@ package com.warkop.frontend.model;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 
 public class PesananTakeaway {
     private Long id;
@@ -13,9 +15,8 @@ public class PesananTakeaway {
 
     private Pelanggan pelanggan = new Pelanggan();
     private Karyawan karyawan = new Karyawan();
-    private Menu menu = new Menu();
+    private List<PesananTakeawayDetail> details = new ArrayList<>();
     private String metodeAmbil;
-    private Integer jumlah;
     private Double totalHarga;
     private String catatan;
     private String statusPembayaran = "BELUM_LUNAS";
@@ -60,12 +61,12 @@ public class PesananTakeaway {
         this.karyawan = karyawan;
     }
 
-    public Menu getMenu() {
-        return menu;
+    public List<PesananTakeawayDetail> getDetails() {
+        return details;
     }
 
-    public void setMenu(Menu menu) {
-        this.menu = menu;
+    public void setDetails(List<PesananTakeawayDetail> details) {
+        this.details = details;
     }
 
     public String getMetodeAmbil() {
@@ -74,14 +75,6 @@ public class PesananTakeaway {
 
     public void setMetodeAmbil(String metodeAmbil) {
         this.metodeAmbil = metodeAmbil;
-    }
-
-    public Integer getJumlah() {
-        return jumlah;
-    }
-
-    public void setJumlah(Integer jumlah) {
-        this.jumlah = jumlah;
     }
 
     public Double getTotalHarga() {

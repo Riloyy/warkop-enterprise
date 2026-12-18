@@ -10,7 +10,7 @@
       <h1 class="page-title">Pesanan Takeaway</h1>
       <p class="page-subtitle">Daftar transaksi bungkus untuk ambil sendiri atau kurir ojek online</p>
     </div>
-    <a th:href="@{/pesanan-takeaway/add}" class="btn btn-enamel">Catat Pesanan Takeaway</a>
+    <a th:href="@{/pesanan-takeaway/add}" class="btn btn-enamel">Buat Pesanan Takeaway</a>
   </div>
 </section>
 
@@ -28,11 +28,11 @@
           <tr>
             <th>No. Pesanan</th>
             <th>Tanggal</th>
-            <th>Metode Ambil</th>
+            <th>Metode Pengambilan</th>
             <th>Pelanggan</th>
             <th>Menu</th>
             <th>Karyawan</th>
-            <th class="text-end">Qty</th>
+            <th class="text-end">Jumlah</th>
             <th class="text-end">Total</th>
             <th>Status</th>
             <th class="text-end">Aksi</th>
@@ -89,8 +89,8 @@
 
     <div class="empty-ledger" th:if="${#lists.isEmpty(pesanans)}">
       <h6>Belum ada transaksi takeaway</h6>
-      <p class="mb-3">Catat pesanan bungkus untuk pelanggan ambil sendiri atau kurir ojek online.</p>
-      <a th:href="@{/pesanan-takeaway/add}" class="btn btn-enamel">Catat Pesanan Takeaway</a>
+      <p class="mb-3">Buat pesanan bungkus untuk diambil sendiri atau diantar kurir ojek online.</p>
+      <a th:href="@{/pesanan-takeaway/add}" class="btn btn-enamel">Buat Pesanan Takeaway</a>
     </div>
   </div>
 </main>

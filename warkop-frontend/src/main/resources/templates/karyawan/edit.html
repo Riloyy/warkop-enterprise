@@ -43,8 +43,12 @@
               <input type="text" id="noHp" th:field="*{noHp}" class="form-control mono" required />
             </div>
             <div class="col-md-6">
-              <label for="gaji" class="form-label">Gaji Bulanan (Rp)</label>
-              <input type="number" id="gaji" th:field="*{gaji}" class="form-control num" min="1" step="50000" required />
+              <label for="gajiDisplay" class="form-label">Gaji Bulanan (Rp)</label>
+              <input type="hidden" th:field="*{gaji}" />
+              <input type="text" id="gajiDisplay" class="form-control num rupiah-input" data-rupiah-target="gaji"
+                     th:value="${karyawan.gaji != null ? #numbers.formatDecimal(karyawan.gaji, 0, 'POINT', 0, 'COMMA') : ''}"
+                     placeholder="3.200.000" inputmode="numeric" autocomplete="off" required />
+              <div class="form-text">Ketik angka saja, titik ribuan ditambahkan otomatis. Contoh: 3200000 menjadi 3.200.000</div>
             </div>
           </div>
           <div class="d-flex gap-2 mt-4">

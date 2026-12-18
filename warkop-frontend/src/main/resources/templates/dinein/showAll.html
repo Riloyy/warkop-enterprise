@@ -10,7 +10,7 @@
       <h1 class="page-title">Pesanan Dine-In</h1>
       <p class="page-subtitle">Daftar transaksi pelanggan yang makan di tempat per meja</p>
     </div>
-    <a th:href="@{/pesanan-dine-in/add}" class="btn btn-enamel">Catat Pesanan Dine-In</a>
+    <a th:href="@{/pesanan-dine-in/add}" class="btn btn-enamel">Buat Pesanan Dine-In</a>
   </div>
 </section>
 
@@ -32,7 +32,7 @@
             <th>Pelanggan</th>
             <th>Menu</th>
             <th>Karyawan</th>
-            <th class="text-end">Qty</th>
+            <th class="text-end">Jumlah</th>
             <th class="text-end">Total</th>
             <th>Status</th>
             <th class="text-end">Aksi</th>
@@ -89,8 +89,8 @@
 
     <div class="empty-ledger" th:if="${#lists.isEmpty(pesanans)}">
       <h6>Belum ada transaksi dine-in</h6>
-      <p class="mb-3">Pastikan data Menu, Pelanggan, dan Karyawan tersedia lalu catat pesanan pertama.</p>
-      <a th:href="@{/pesanan-dine-in/add}" class="btn btn-enamel">Catat Pesanan Dine-In</a>
+      <p class="mb-3">Pastikan data menu, pelanggan, dan karyawan sudah tersedia, lalu buat pesanan pertama.</p>
+      <a th:href="@{/pesanan-dine-in/add}" class="btn btn-enamel">Buat Pesanan Dine-In</a>
     </div>
   </div>
 </main>

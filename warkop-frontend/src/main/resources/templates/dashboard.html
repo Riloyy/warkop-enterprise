@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="id" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Ringkasan')}"></head>
+<head th:replace="~{fragments/layout :: head('Dashboard')}"></head>
 <body>
 <header th:replace="~{fragments/layout :: navbar(${activePage})}"></header>
 
@@ -9,11 +9,11 @@
   <div class="counter-hero-inner">
     <div class="counter-hero-grid">
       <div>
-        <h1 class="counter-headline">Buku kas dan pesanan Warkop Nusantara</h1>
-        <p class="counter-lead">Catat pesanan makan di tempat maupun bungkus ojek online, kelola daftar menu, pelanggan, dan karyawan dari satu meja kasir.</p>
+        <h1 class="counter-headline">Dashboard Warkop Nusantara</h1>
+        <p class="counter-lead">Buat pesanan untuk makan di tempat atau bungkus untuk ojek online, lalu kelola daftar menu, pelanggan, dan karyawan dari satu meja kasir.</p>
         <div class="counter-actions">
-          <a th:href="@{/pesanan-dine-in/add}" class="btn btn-hero-light">Catat Pesanan Dine-In</a>
-          <a th:href="@{/pesanan-takeaway/add}" class="btn btn-hero-ghost">Catat Pesanan Takeaway</a>
+          <a th:href="@{/pesanan-dine-in/add}" class="btn btn-hero-light">Buat Pesanan Dine-In</a>
+          <a th:href="@{/pesanan-takeaway/add}" class="btn btn-hero-ghost">Buat Pesanan Takeaway</a>
         </div>
       </div>
 
@@ -40,7 +40,7 @@
 </section>
 
 <!-- Inline Ruled Data Strip (3 Master + 2 Transaksi) -->
-<section class="master-strip" aria-label="Ringkasan jumlah data">
+<section class="master-strip" aria-label="Dashboard jumlah data">
   <div class="master-strip-inner">
     <a th:href="@{/menu/}" class="master-strip-cell">
       <span class="strip-name">Menu warkop</span>
@@ -102,8 +102,8 @@
         </div>
         <div class="empty-ledger" th:if="${#lists.isEmpty(recentDineIn)}">
           <h6>Belum ada pesanan dine-in</h6>
-          <p class="mb-3">Catat pesanan pelanggan yang duduk di meja warkop.</p>
-          <a th:href="@{/pesanan-dine-in/add}" class="btn btn-sm btn-enamel">Catat Pesanan Dine-In</a>
+          <p class="mb-3">Buat pesanan untuk pelanggan yang duduk di meja.</p>
+          <a th:href="@{/pesanan-dine-in/add}" class="btn btn-sm btn-enamel">Buat Pesanan Dine-In</a>
         </div>
       </div>
     </div>
@@ -136,8 +136,8 @@
         </div>
         <div class="empty-ledger" th:if="${#lists.isEmpty(recentTakeaway)}">
           <h6>Belum ada pesanan takeaway</h6>
-          <p class="mb-3">Catat pesanan bungkus ambil sendiri atau kurir ojek online.</p>
-          <a th:href="@{/pesanan-takeaway/add}" class="btn btn-sm btn-enamel">Catat Pesanan Takeaway</a>
+          <p class="mb-3">Buat pesanan bungkus untuk diambil sendiri atau diantar kurir ojek online.</p>
+          <a th:href="@{/pesanan-takeaway/add}" class="btn btn-sm btn-enamel">Buat Pesanan Takeaway</a>
         </div>
       </div>
     </div>

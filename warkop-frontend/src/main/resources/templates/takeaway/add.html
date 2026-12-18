@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html lang="id" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Catat Pesanan Takeaway')}"></head>
+<head th:replace="~{fragments/layout :: head('Buat Pesanan Takeaway')}"></head>
 <body>
 <header th:replace="~{fragments/layout :: navbar(${activePage})}"></header>
 
 <section class="page-header-band">
   <div class="page-header-inner">
     <div>
-      <h1 class="page-title">Catat Pesanan Takeaway</h1>
-      <p class="page-subtitle">Pilih pelanggan, karyawan, dan menu melalui pencarian datalist</p>
+      <h1 class="page-title">Buat Pesanan Takeaway</h1>
+      <p class="page-subtitle">Ketik nama pelanggan, pilih karyawan, lalu klik kartu menu di panel samping untuk menambahkan pesanan</p>
     </div>
     <a th:href="@{/pesanan-takeaway/}" class="btn btn-paper">Kembali ke daftar</a>
   </div>
@@ -21,14 +21,15 @@
         <h2 class="ledger-panel-title">Formulir Pesanan Takeaway</h2>
       </div>
       <div class="ledger-panel-body">
-        <form th:action="@{/pesanan-takeaway/add}" method="post" th:object="${pesanan}">
+        <form id="pesananForm" th:action="@{/pesanan-takeaway/add}" method="post" th:object="${pesanan}">
+          <input type="hidden" name="cartItems" id="cartItems" value="[]" />
           <div class="row g-3">
             <div class="col-md-6">
               <label for="tanggalPesanan" class="form-label">Tanggal Pesanan</label>
-              <input type="date" id="tanggalPesanan" th:field="*{tanggalPesanan}" class="form-control num" required />
+              <input type="text" id="tanggalPesanan" th:value="${tanggalHariIni}" class="form-control num" readonly />
             </div>
             <div class="col-md-6">
-              <label for="metodeAmbil" class="form-label">Metode Ambil</label>
+              <label for="metodeAmbil" class="form-label">Metode Pengambilan</label>
               <select id="metodeAmbil" th:field="*{metodeAmbil}" class="form-select" required>
                 <option value="Ambil Sendiri">Ambil Sendiri</option>
                 <option value="GoFood">GoFood</option>
@@ -38,59 +39,31 @@
             </div>
 
             <div class="col-md-6">
-              <label for="pelangganInput" class="form-label">Pelanggan (Cari ID / Nama)</label>
+              <label for="pelangganInput" class="form-label">Nama Pelanggan</label>
               <input class="form-control"
                      list="datalistPelanggans"
                      id="pelangganInput"
-                     th:field="*{pelanggan.id}"
-                     placeholder="Pilih atau ketik ID pelanggan..."
+                     name="pelangganNama"
+                     placeholder="Ketik nama pelanggan..."
+                     autocomplete="off"
                      required />
               <datalist id="datalistPelanggans">
                 <option th:each="p : ${pelanggans}"
-                        th:value="${p.id}"
-                        th:label="${p.nama + ' (' + p.noHp + ')'}"
-                        th:attr="data-nama=${p.nama}"></option>
+                        th:value="${p.nama}"
+                        th:label="${p.nama + ' (' + p.noHp + ')'}"></option>
               </datalist>
               <div id="pelangganPreview" class="datalist-preview"></div>
             </div>
 
             <div class="col-md-6">
-              <label for="karyawanInput" class="form-label">Karyawan / Kasir (Cari ID / Nama)</label>
-              <input class="form-control"
-                     list="datalistKaryawans"
-                     id="karyawanInput"
-                     th:field="*{karyawan.id}"
-                     placeholder="Pilih atau ketik ID karyawan..."
-                     required />
-              <datalist id="datalistKaryawans">
+              <label for="karyawanInput" class="form-label">Karyawan / Kasir</label>
+              <select id="karyawanInput" th:field="*{karyawan.id}" class="form-select" required>
+                <option value="">-- Pilih karyawan --</option>
                 <option th:each="k : ${karyawans}"
                         th:value="${k.id}"
-                        th:label="${k.nama + ' (' + k.jabatan + ')'}"
-                        th:attr="data-nama=${k.nama}"></option>
-              </datalist>
+                        th:text="${k.nama + ' — ' + k.jabatan}"></option>
+              </select>
               <div id="karyawanPreview" class="datalist-preview"></div>
-            </div>
-
-            <div class="col-md-8">
-              <label for="menuInput" class="form-label">Menu Pesanan (Cari ID / Nama)</label>
-              <input class="form-control"
-                     list="datalistMenus"
-                     id="menuInput"
-                     th:field="*{menu.id}"
-                     placeholder="Pilih atau ketik ID menu..."
-                     required />
-              <datalist id="datalistMenus">
-                <option th:each="m : ${menus}"
-                        th:value="${m.id}"
-                        th:label="${m.nama + ' — Rp ' + #numbers.formatDecimal(m.harga, 0, 'POINT', 0, 'COMMA')}"
-                        th:attr="data-nama=${m.nama}, data-harga=${m.harga}"></option>
-              </datalist>
-              <div id="menuPreview" class="datalist-preview"></div>
-            </div>
-
-            <div class="col-md-4">
-              <label for="jumlah" class="form-label">Jumlah Porsi</label>
-              <input type="number" id="jumlah" th:field="*{jumlah}" class="form-control num" min="1" required />
             </div>
 
             <div class="col-12">
@@ -100,28 +73,47 @@
           </div>
 
           <div class="d-flex gap-2 mt-4">
-            <button type="submit" class="btn btn-enamel">Simpan Pesanan</button>
+            <button type="submit" class="btn btn-enamel">Buat Pesanan</button>
             <a th:href="@{/pesanan-takeaway/}" class="btn btn-paper">Batal</a>
           </div>
         </form>
       </div>
     </div>
 
-    <!-- Live Order Slip Preview -->
-    <aside class="order-slip takeaway-slip" aria-label="Pratinjau nota pesanan takeaway">
+    <!-- Panel samping: kartu menu (klik = +1) + daftar pesanan -->
+    <aside class="order-slip takeaway-slip" aria-label="Pilih menu dan daftar pesanan">
       <div class="slip-header">
-        <h3 class="slip-title">Nota Pesanan Takeaway</h3>
-        <p class="slip-sub">Nomor transaksi dibuat otomatis saat disimpan</p>
+        <h3 class="slip-title">Pilih Menu</h3>
+        <p class="slip-sub">Klik kartu menu untuk menambah.</p>
       </div>
       <div class="slip-row"><span class="slip-key">Tanggal</span><span id="slipTanggal" class="slip-val num">-</span></div>
-      <div class="slip-row"><span class="slip-key">Metode Ambil</span><span id="slipContext" class="slip-val">Ambil Sendiri</span></div>
-      <div class="slip-row"><span class="slip-key">Pelanggan</span><span id="slipPelanggan" class="slip-val">Belum dipilih</span></div>
+      <div class="slip-row"><span class="slip-key">Metode Pengambilan</span><span id="slipContext" class="slip-val">Ambil Sendiri</span></div>
+      <div class="slip-row"><span class="slip-key">Pelanggan</span><span id="slipPelanggan" class="slip-val">Belum diisi</span></div>
       <div class="slip-row"><span class="slip-key">Karyawan</span><span id="slipKaryawan" class="slip-val">Belum dipilih</span></div>
-      <div class="slip-row"><span class="slip-key">Menu</span><span id="slipMenu" class="slip-val">Belum dipilih</span></div>
-      <div class="slip-row"><span class="slip-key">Harga Satuan</span><span id="slipHarga" class="slip-val num">Rp 0</span></div>
-      <div class="slip-row"><span class="slip-key">Jumlah</span><span id="slipJumlah" class="slip-val num">1 porsi</span></div>
+
+      <div class="menu-card-grid" id="menuCards">
+        <button type="button" class="menu-card"
+                th:each="m : ${menus}"
+                th:data-menu-id="${m.id}"
+                th:data-menu-nama="${m.nama}"
+                th:data-menu-harga="${m.harga}"
+                th:data-menu-stok="${m.stok}"
+                th:disabled="${m.stok == null or m.stok == 0}">
+          <span class="menu-card-name" th:text="${m.nama}">Menu</span>
+          <span class="menu-card-price num" th:text="${'Rp ' + #numbers.formatDecimal(m.harga, 0, 'POINT', 0, 'COMMA')}">Rp 0</span>
+          <span class="menu-card-stock num" th:text="${'Stok: ' + m.stok}">Stok: 0</span>
+          <span class="menu-card-qty num" th:attr="data-cart-qty-for=${m.id}" hidden>0</span>
+        </button>
+        <p class="cart-empty" th:if="${menus == null or #lists.isEmpty(menus)}">Belum ada menu. Tambahkan menu terlebih dahulu di halaman Menu.</p>
+      </div>
+
+      <h4 class="cart-title">Daftar Pesanan</h4>
+      <div id="cartList">
+        <p class="cart-empty">Klik kartu menu di atas untuk mulai membuat pesanan.</p>
+      </div>
+
       <div class="slip-total-box">
-        <span class="fw-semibold">Estimasi Total</span>
+        <span class="fw-semibold">Perkiraan Total</span>
         <span id="estimatedTotalHarga" class="slip-total-amount">Rp 0</span>
       </div>
     </aside>

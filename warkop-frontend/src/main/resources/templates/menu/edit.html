@@ -38,8 +38,12 @@
               </select>
             </div>
             <div class="col-md-6">
-              <label for="harga" class="form-label">Harga Satuan (Rp)</label>
-              <input type="number" id="harga" th:field="*{harga}" class="form-control num" min="1" step="500" required />
+              <label for="hargaDisplay" class="form-label">Harga Satuan (Rp)</label>
+              <input type="hidden" th:field="*{harga}" />
+              <input type="text" id="hargaDisplay" class="form-control num rupiah-input" data-rupiah-target="harga"
+                     th:value="${menu.harga != null ? #numbers.formatDecimal(menu.harga, 0, 'POINT', 0, 'COMMA') : ''}"
+                     placeholder="12.000" inputmode="numeric" autocomplete="off" required />
+              <div class="form-text">Ketik angka saja, titik ribuan ditambahkan otomatis. Contoh: 12000 menjadi 12.000</div>
             </div>
             <div class="col-md-6">
               <label for="stok" class="form-label">Stok Tersedia</label>

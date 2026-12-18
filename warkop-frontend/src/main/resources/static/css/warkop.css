@@ -570,6 +570,163 @@ textarea:focus-visible {
   min-height: 1.2rem;
 }
 
+/* Sidebar menu cards + cart (form tambah pesanan) */
+.menu-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.55rem;
+  margin-top: 0.9rem;
+}
+
+.menu-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.12rem;
+  text-align: left;
+  background: var(--paper);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-panel);
+  padding: 0.65rem 0.7rem;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.menu-card:hover:not(:disabled) {
+  border-color: var(--enamel);
+  background: var(--enamel-tint);
+}
+
+.menu-card:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.menu-card-name {
+  font-weight: 700;
+  font-size: 0.88rem;
+  color: var(--roast);
+  line-height: 1.25;
+}
+
+.menu-card-price {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--enamel);
+}
+
+.menu-card-stock {
+  font-size: 0.75rem;
+  color: var(--roast-muted);
+}
+
+.menu-card-qty {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  padding: 0 0.3rem;
+  border-radius: 99px;
+  background: var(--enamel);
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cart-title {
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-size: 0.98rem;
+  font-weight: 700;
+  margin: 1.1rem 0 0.5rem;
+  padding-top: 0.9rem;
+  border-top: 1px dashed var(--rule-strong);
+}
+
+.cart-empty {
+  font-size: 0.83rem;
+  color: var(--roast-muted);
+  margin: 0.4rem 0;
+}
+
+.cart-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid #eef0eb;
+}
+
+.cart-row-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cart-row-name {
+  font-weight: 600;
+  font-size: 0.87rem;
+  color: var(--roast);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cart-row-price {
+  font-size: 0.78rem;
+  color: var(--roast-muted);
+}
+
+.cart-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex-shrink: 0;
+}
+
+.cart-btn {
+  min-width: 1.7rem;
+  height: 1.7rem;
+  padding: 0 0.4rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--roast);
+  font-weight: 700;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.cart-btn:hover {
+  background: var(--stone);
+  border-color: var(--enamel);
+  color: var(--enamel);
+}
+
+.cart-btn-remove {
+  color: var(--vermilion);
+  border-color: #efcaca;
+  font-weight: 600;
+}
+
+.cart-btn-remove:hover {
+  background: var(--vermilion-tint);
+  border-color: var(--vermilion);
+  color: var(--vermilion);
+}
+
+.cart-qty {
+  min-width: 1.4rem;
+  text-align: center;
+  font-weight: 700;
+  font-size: 0.88rem;
+}
+
 /* Live Order Slip (Nota Bon Kasir) */
 .order-slip {
   background-color: var(--paper);

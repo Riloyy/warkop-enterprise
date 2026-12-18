@@ -22,7 +22,7 @@
 
     <nav aria-label="Navigasi utama">
       <ul class="warkop-nav-links">
-        <li><a th:href="@{/}" class="warkop-nav-link" th:classappend="${activePage == 'dashboard'} ? ' active'">Ringkasan</a></li>
+        <li><a th:href="@{/}" class="warkop-nav-link" th:classappend="${activePage == 'dashboard'} ? ' active'">Dashboard</a></li>
         <li class="warkop-nav-sep" aria-hidden="true"></li>
         <li><a th:href="@{/menu/}" class="warkop-nav-link" th:classappend="${activePage == 'menu'} ? ' active'">Menu</a></li>
         <li><a th:href="@{/pelanggan/}" class="warkop-nav-link" th:classappend="${activePage == 'pelanggan'} ? ' active'">Pelanggan</a></li>
@@ -46,7 +46,7 @@
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Tutup"></button>
   </div>
   <div class="offcanvas-body d-flex flex-column gap-1">
-    <a th:href="@{/}" class="warkop-nav-link" th:classappend="${activePage == 'dashboard'} ? ' active'">Ringkasan</a>
+    <a th:href="@{/}" class="warkop-nav-link" th:classappend="${activePage == 'dashboard'} ? ' active'">Dashboard</a>
     <hr class="border-white border-opacity-25 my-2" />
     <a th:href="@{/menu/}" class="warkop-nav-link" th:classappend="${activePage == 'menu'} ? ' active'">Menu</a>
     <a th:href="@{/pelanggan/}" class="warkop-nav-link" th:classappend="${activePage == 'pelanggan'} ? ' active'">Pelanggan</a>

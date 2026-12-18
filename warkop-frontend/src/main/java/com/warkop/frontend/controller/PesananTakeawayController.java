@@ -1,6 +1,7 @@
 package com.warkop.frontend.controller;
 
 import com.warkop.frontend.exception.ServiceException;
+import com.warkop.frontend.model.Menu;
 import com.warkop.frontend.model.PesananTakeaway;
 import com.warkop.frontend.model.Status;
 import com.warkop.frontend.process.KaryawanProcess;
@@ -59,6 +60,7 @@ public class PesananTakeawayController {
             pesanan.setTanggalPesanan(LocalDate.now());
             pesanan.setJumlah(1);
             model.addAttribute("pesanan", pesanan);
+            model.addAttribute("tanggalHariIni", LocalDate.now());
             loadMasterOptions(model);
             return "takeaway/add";
         } catch (Exception e) {
@@ -70,12 +72,62 @@ public class PesananTakeawayController {
     }
 
     @PostMapping("/add")
-    public String addPesananTakeaway(@ModelAttribute PesananTakeaway pesanan, RedirectAttributes redirectAttributes) {
+    public String addPesananTakeaway(@ModelAttribute PesananTakeaway pesanan,
+                                     @RequestParam(required = false) String pelangganNama,
+                                     @RequestParam(required = false) String cartItems,
+                                     RedirectAttributes redirectAttributes) {
         try {
-            Status status = pesananTakeawayProcess.savePesananTakeaway(pesanan);
-            redirectAttributes.addFlashAttribute("toastMessage",
-                    status != null ? status.getResponseMessage() : "Pesanan Takeaway berhasil ditambahkan");
-            redirectAttributes.addFlashAttribute("toastType", "success");
+            // Pelanggan: ketik nama saja; yang belum ada dibuat otomatis ke daftar pelanggan.
+            if (pelangganNama != null && !pelangganNama.isBlank()) {
+                pesanan.getPelanggan().setId(
+                        PesananFormHelper.resolveOrCreatePelangganId(pelangganProcess, pelangganNama));
+            }
+            // Tanggal selalu hari ini.
+            pesanan.setTanggalPesanan(LocalDate.now());
+
+            java.util.List<PesananFormHelper.CartItem> items = PesananFormHelper.parseCartItems(cartItems);
+            if (items.isEmpty() && pesanan.getMenu() != null && pesanan.getMenu().getId() != null
+                    && pesanan.getJumlah() != null && pesanan.getJumlah() > 0) {
+                PesananFormHelper.CartItem single = new PesananFormHelper.CartItem();
+                single.setMenuId(pesanan.getMenu().getId());
+                single.setJumlah(pesanan.getJumlah());
+                items = java.util.List.of(single);
+            }
+            if (items.isEmpty()) {
+                throw new ServiceException("Pilih minimal 1 menu terlebih dahulu dengan mengeklik kartu menu di panel samping");
+            }
+
+            int sukses = 0;
+            java.util.List<String> gagal = new java.util.ArrayList<>();
+            for (PesananFormHelper.CartItem item : items) {
+                PesananTakeaway satu = new PesananTakeaway();
+                satu.setPelanggan(pesanan.getPelanggan());
+                satu.setKaryawan(pesanan.getKaryawan());
+                Menu menu = new Menu();
+                menu.setId(item.getMenuId());
+                satu.setMenu(menu);
+                satu.setMetodeAmbil(pesanan.getMetodeAmbil());
+                satu.setCatatan(pesanan.getCatatan());
+                satu.setTanggalPesanan(LocalDate.now());
+                satu.setJumlah(item.getJumlah());
+                try {
+                    pesananTakeawayProcess.savePesananTakeaway(satu);
+                    sukses++;
+                } catch (ServiceException se) {
+                    gagal.add(se.getMessage());
+                }
+            }
+            if (gagal.isEmpty()) {
+                redirectAttributes.addFlashAttribute("toastMessage",
+                        sukses + " pesanan Takeaway berhasil dibuat untuk hari ini");
+                redirectAttributes.addFlashAttribute("toastType", "success");
+            } else if (sukses > 0) {
+                redirectAttributes.addFlashAttribute("toastMessage",
+                        sukses + " pesanan berhasil dibuat. Gagal: " + String.join("; ", gagal));
+                redirectAttributes.addFlashAttribute("toastType", "failed");
+            } else {
+                throw new ServiceException(String.join("; ", gagal));
+            }
         } catch (ServiceException se) {
             redirectAttributes.addFlashAttribute("toastMessage", se.getMessage());
             redirectAttributes.addFlashAttribute("toastType", "failed");
@@ -109,7 +161,7 @@ public class PesananTakeawayController {
         try {
             PesananTakeaway pesanan = pesananTakeawayProcess.getPesananTakeawayById(id);
             model.addAttribute("jenisTransaksi", "Takeaway");
-            model.addAttribute("contextLabel", "Metode Ambil");
+            model.addAttribute("contextLabel", "Metode Pengambilan");
             model.addAttribute("contextValue", pesanan.getMetodeAmbil());
             model.addAttribute("backUrl", "/pesanan-takeaway/");
             model.addAttribute("detailUrl", "/pesanan-takeaway/detail?id=" + pesanan.getId());
@@ -132,7 +184,9 @@ public class PesananTakeawayController {
     public String showEditForm(@RequestParam Long id, Model model, RedirectAttributes redirectAttributes) {
         model.addAttribute("activePage", "takeaway");
         try {
-            model.addAttribute("pesanan", pesananTakeawayProcess.getPesananTakeawayById(id));
+            PesananTakeaway pesanan = pesananTakeawayProcess.getPesananTakeawayById(id);
+            model.addAttribute("pesanan", pesanan);
+            model.addAttribute("pelangganNama", pesanan.getPelanggan() != null ? pesanan.getPelanggan().getNama() : "");
             loadMasterOptions(model);
             return "takeaway/edit";
         } catch (ServiceException se) {
@@ -147,8 +201,14 @@ public class PesananTakeawayController {
     }
 
     @PostMapping("/update")
-    public String updatePesananTakeaway(@ModelAttribute PesananTakeaway pesanan, RedirectAttributes redirectAttributes) {
+    public String updatePesananTakeaway(@ModelAttribute PesananTakeaway pesanan,
+                                        @RequestParam(required = false) String pelangganNama,
+                                        RedirectAttributes redirectAttributes) {
         try {
+            if (pelangganNama != null && !pelangganNama.isBlank()) {
+                pesanan.getPelanggan().setId(
+                        PesananFormHelper.resolveOrCreatePelangganId(pelangganProcess, pelangganNama));
+            }
             Status status = pesananTakeawayProcess.updatePesananTakeaway(pesanan);
             redirectAttributes.addFlashAttribute("toastMessage",
                     status != null ? status.getResponseMessage() : "Pesanan Takeaway berhasil diperbarui");

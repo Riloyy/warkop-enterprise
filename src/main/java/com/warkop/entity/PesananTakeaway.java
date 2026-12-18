@@ -1,5 +1,6 @@
 package com.warkop.entity;
 
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -7,9 +8,12 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "pesanan_takeaway")
@@ -33,15 +37,11 @@ public class PesananTakeaway {
     @JoinColumn(name = "karyawan_id", nullable = false)
     private Karyawan karyawan;
 
-    @ManyToOne
-    @JoinColumn(name = "menu_id", nullable = false)
-    private Menu menu;
+    @OneToMany(mappedBy = "pesananTakeaway", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<PesananTakeawayDetail> details = new ArrayList<>();
 
     @Column(name = "metode_ambil", nullable = false)
     private String metodeAmbil;
-
-    @Column(name = "jumlah", nullable = false)
-    private Integer jumlah;
 
     @Column(name = "total_harga", nullable = false)
     private Double totalHarga;
@@ -92,12 +92,12 @@ public class PesananTakeaway {
         this.karyawan = karyawan;
     }
 
-    public Menu getMenu() {
-        return menu;
+    public List<PesananTakeawayDetail> getDetails() {
+        return details;
     }
 
-    public void setMenu(Menu menu) {
-        this.menu = menu;
+    public void setDetails(List<PesananTakeawayDetail> details) {
+        this.details = details;
     }
 
     public String getMetodeAmbil() {
@@ -106,14 +106,6 @@ public class PesananTakeaway {
 
     public void setMetodeAmbil(String metodeAmbil) {
         this.metodeAmbil = metodeAmbil;
-    }
-
-    public Integer getJumlah() {
-        return jumlah;
-    }
-
-    public void setJumlah(Integer jumlah) {
-        this.jumlah = jumlah;
     }
 
     public Double getTotalHarga() {

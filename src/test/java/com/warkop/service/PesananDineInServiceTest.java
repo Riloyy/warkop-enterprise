@@ -82,6 +82,8 @@ class PesananDineInServiceTest {
 
         assertNotNull(req.getNomorPesanan());
         assertTrue(req.getNomorPesanan().startsWith("DI-"));
+        // Tanggal selalu hari ini, bukan tanggal dari input (2026-12-18 di setUp request)
+        assertEquals(LocalDate.now(), req.getTanggalPesanan());
         assertEquals(36000.0, req.getTotalHarga());
         assertEquals(17, menu.getStok());
         assertEquals("BELUM_LUNAS", req.getStatusPembayaran());
