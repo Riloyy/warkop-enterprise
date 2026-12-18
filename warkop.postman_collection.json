@@ -1,0 +1,280 @@
+{
+  "info": {
+    "name": "Warkop API",
+    "_postman_id": "warkop-collection",
+    "description": "Collection untuk pengujian RESTful API Warkop (Menu, Pelanggan, Karyawan)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    }
+  ],
+  "item": [
+    {
+      "name": "Menu",
+      "item": [
+        {
+          "name": "Menu - getAll",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/menu/getAll"
+          }
+        },
+        {
+          "name": "Menu - getById",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/menu/getById/1"
+          }
+        },
+        {
+          "name": "Menu - add",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"Kopi Hitam\",\n  \"kategori\": \"Kopi\",\n  \"harga\": 5000,\n  \"stok\": 50\n}"
+            },
+            "url": "{{baseUrl}}/menu/add"
+          }
+        },
+        {
+          "name": "Menu - update",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"Kopi Hitam Spesial\",\n  \"kategori\": \"Kopi\",\n  \"harga\": 7000,\n  \"stok\": 40\n}"
+            },
+            "url": "{{baseUrl}}/menu/update/1"
+          }
+        },
+        {
+          "name": "Menu - deleteById",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/menu/deleteById/1"
+          }
+        },
+        {
+          "name": "Menu - getById (error, tidak ditemukan)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/menu/getById/99"
+          }
+        },
+        {
+          "name": "Menu - add (error, data tidak valid)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"\",\n  \"kategori\": \"Kopi\",\n  \"harga\": 0,\n  \"stok\": -1\n}"
+            },
+            "url": "{{baseUrl}}/menu/add"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pelanggan",
+      "item": [
+        {
+          "name": "Pelanggan - getAll",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/pelanggan/getAll"
+          }
+        },
+        {
+          "name": "Pelanggan - getById",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/pelanggan/getById/1"
+          }
+        },
+        {
+          "name": "Pelanggan - add",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"Budi\",\n  \"noHp\": \"08123456789\",\n  \"alamat\": \"Jakarta\",\n  \"tanggalDaftar\": \"2026-11-28\"\n}"
+            },
+            "url": "{{baseUrl}}/pelanggan/add"
+          }
+        },
+        {
+          "name": "Pelanggan - update",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"Budi Santoso\",\n  \"noHp\": \"08123456789\",\n  \"alamat\": \"Bandung\",\n  \"tanggalDaftar\": \"2026-11-28\"\n}"
+            },
+            "url": "{{baseUrl}}/pelanggan/update/1"
+          }
+        },
+        {
+          "name": "Pelanggan - deleteById",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/pelanggan/deleteById/1"
+          }
+        },
+        {
+          "name": "Pelanggan - getById (error, tidak ditemukan)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/pelanggan/getById/99"
+          }
+        },
+        {
+          "name": "Pelanggan - add (error, data tidak valid)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"\",\n  \"noHp\": \"\"\n}"
+            },
+            "url": "{{baseUrl}}/pelanggan/add"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Karyawan",
+      "item": [
+        {
+          "name": "Karyawan - getAll",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/karyawan/getAll"
+          }
+        },
+        {
+          "name": "Karyawan - getById",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/karyawan/getById/1"
+          }
+        },
+        {
+          "name": "Karyawan - add",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"Andi\",\n  \"jabatan\": \"Barista\",\n  \"noHp\": \"08123456789\",\n  \"gaji\": 3000000\n}"
+            },
+            "url": "{{baseUrl}}/karyawan/add"
+          }
+        },
+        {
+          "name": "Karyawan - update",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"Andi Pratama\",\n  \"jabatan\": \"Kasir\",\n  \"noHp\": \"08123456789\",\n  \"gaji\": 3500000\n}"
+            },
+            "url": "{{baseUrl}}/karyawan/update/1"
+          }
+        },
+        {
+          "name": "Karyawan - deleteById",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/karyawan/deleteById/1"
+          }
+        },
+        {
+          "name": "Karyawan - getById (error, tidak ditemukan)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/karyawan/getById/99"
+          }
+        },
+        {
+          "name": "Karyawan - add (error, data tidak valid)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"\",\n  \"noHp\": \"\",\n  \"gaji\": 0\n}"
+            },
+            "url": "{{baseUrl}}/karyawan/add"
+          }
+        }
+      ]
+    }
+  ]
+}
