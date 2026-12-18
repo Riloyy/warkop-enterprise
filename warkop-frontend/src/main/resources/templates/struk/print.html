@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Struk & QRIS')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar(${activePage})}"></header>
+
+<section class="page-header-band no-print">
+  <div class="page-header-inner">
+    <div>
+      <h1 class="page-title">Struk Pembayaran &amp; QRIS</h1>
+      <p class="page-subtitle">Cetak nota termal 80mm atau tampilkan kode QRIS untuk pelanggan</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <button type="button" id="btnPrintStruk" class="btn btn-enamel">Cetak Struk</button>
+      <a th:href="@{${detailUrl}}" class="btn btn-paper">Detail Pesanan</a>
+      <a th:href="@{${backUrl}}" class="btn btn-paper">Kembali ke daftar</a>
+    </div>
+  </div>
+</section>
+
+<main class="page-shell">
+  <div class="receipt-stage">
+    <!-- Thermal Receipt Sheet (80mm print-ready) -->
+    <article class="thermal-receipt" aria-label="Struk Pembayaran Warkop Nusantara">
+      <div class="receipt-center">
+        <div class="receipt-brand">WARKOP NUSANTARA</div>
+        <div>Jl. Ciledug Raya No. 12, Jakarta</div>
+        <div>Telp. 0812-3456-7890</div>
+      </div>
+
+      <hr class="receipt-divider" />
+
+      <div class="receipt-line">
+        <span>No. Nota</span>
+        <strong th:text="${pesanan.nomorPesanan}">DI-001</strong>
+      </div>
+      <div class="receipt-line">
+        <span>Tanggal</span>
+        <span th:text="${pesanan.tanggalPesanan}">2026-12-18</span>
+      </div>
+      <div class="receipt-line">
+        <span>Layanan</span>
+        <span th:text="${jenisTransaksi}">Dine-In</span>
+      </div>
+      <div class="receipt-line">
+        <span th:text="${contextLabel}">Nomor Meja</span>
+        <strong th:text="${contextValue}">Meja 01</strong>
+      </div>
+      <div class="receipt-line">
+        <span>Pelanggan</span>
+        <span th:text="${pesanan.pelanggan != null ? pesanan.pelanggan.nama : '-'}">Budi</span>
+      </div>
+      <div class="receipt-line">
+        <span>Kasir</span>
+        <span th:text="${pesanan.karyawan != null ? pesanan.karyawan.nama : '-'}">Andi</span>
+      </div>
+
+      <hr class="receipt-divider" />
+
+      <div class="fw-bold mb-1" th:text="${pesanan.menu != null ? pesanan.menu.nama : '-'}">Kopi Hitam</div>
+      <div class="receipt-line">
+        <span th:text="${pesanan.jumlah} + ' x Rp ' + ${pesanan.menu != null ? #numbers.formatDecimal(pesanan.menu.harga, 0, 'POINT', 0, 'COMMA') : '0'}">2 x Rp 6.000</span>
+        <strong th:text="'Rp ' + ${#numbers.formatDecimal(pesanan.totalHarga, 0, 'POINT', 0, 'COMMA')}">Rp 12.000</strong>
+      </div>
+      <div class="small text-muted mt-1" th:if="${pesanan.catatan != null and !pesanan.catatan.isEmpty()}">
+        Catatan: <span th:text="${pesanan.catatan}">-</span>
+      </div>
+
+      <hr class="receipt-divider" />
+
+      <div class="receipt-line receipt-total">
+        <span>TOTAL BAYAR</span>
+        <span th:text="'Rp ' + ${#numbers.formatDecimal(pesanan.totalHarga, 0, 'POINT', 0, 'COMMA')}">Rp 12.000</span>
+      </div>
+      <div class="receipt-line mt-1">
+        <span>Status</span>
+        <strong id="receiptPaymentStatus"
+                th:text="${pesanan.statusPembayaran == 'LUNAS' ? 'LUNAS (QRIS)' : 'MENUNGGU PEMBAYARAN'}">MENUNGGU PEMBAYARAN</strong>
+      </div>
+
+      <hr class="receipt-divider" />
+
+      <div class="receipt-center">
+        <div class="fw-bold">BAYAR DENGAN QRIS</div>
+        <div class="small">NMID: ID1026000123456</div>
+        <div class="receipt-qr-wrap"
+             data-qris-inline="true"
+             th:attr="data-order-number=${pesanan.nomorPesanan}, data-amount=${pesanan.totalHarga}"></div>
+        <div class="small">Terima kasih telah mampir!</div>
+        <div class="small">Selamat menikmati sajian kami.</div>
+      </div>
+    </article>
+
+    <!-- Action Controls (Hidden when printing) -->
+    <aside class="ledger-panel no-print">
+      <div class="ledger-panel-header">
+        <h2 class="ledger-panel-title">Aksi Kasir</h2>
+      </div>
+      <div class="ledger-panel-body">
+        <p class="small text-muted mb-3">
+          Kode QRIS di struk dibuat dinamis sesuai nomor pesanan dan nominal <strong class="num" th:text="'Rp ' + ${#numbers.formatDecimal(pesanan.totalHarga, 0, 'POINT', 0, 'COMMA')}">Rp 0</strong>.
+        </p>
+
+        <div class="d-grid gap-2">
+          <form th:action="@{${payActionUrl}}" method="post" class="d-grid">
+            <input type="hidden" name="id" th:value="${pesanan.id}" />
+            <input type="hidden" name="redirectTo" th:value="${strukUrl}" />
+            <button type="submit"
+                    id="btnMarkPaidReceipt"
+                    class="btn btn-enamel"
+                    th:disabled="${pesanan.statusPembayaran == 'LUNAS'}"
+                    th:text="${pesanan.statusPembayaran == 'LUNAS' ? 'Sudah Lunas (Tersimpan)' : 'Konfirmasi Lunas via QRIS'}">
+              Konfirmasi Lunas via QRIS
+            </button>
+          </form>
+          <button type="button" onclick="window.print()" class="btn btn-paper">
+            Cetak Struk / Simpan PDF
+          </button>
+          <a th:href="@{${detailUrl}}" class="btn btn-paper">Kembali ke Detail</a>
+        </div>
+
+        <hr class="my-3" />
+        <div class="small text-muted">
+          <strong>Tips cetak:</strong> Saat dialog print terbuka, pilih printer termal 80mm atau <em>Save as PDF</em>. Navigasi dan tombol di luar struk otomatis disembunyikan saat dicetak.
+        </div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<div th:replace="~{fragments/layout :: mobileDrawer(${activePage})}"></div>
+<div th:replace="~{fragments/layout :: toast}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

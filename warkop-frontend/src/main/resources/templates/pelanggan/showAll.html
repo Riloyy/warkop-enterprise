@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Pelanggan')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar(${activePage})}"></header>
+
+<section class="page-header-band">
+  <div class="page-header-inner">
+    <div>
+      <h1 class="page-title">Pelanggan</h1>
+      <p class="page-subtitle">Daftar pelanggan terdaftar untuk pesanan dine-in dan takeaway</p>
+    </div>
+    <a th:href="@{/pelanggan/add}" class="btn btn-enamel">Tambah Pelanggan</a>
+  </div>
+</section>
+
+<main class="page-shell">
+  <div th:replace="~{fragments/layout :: backendErrorAlert}"></div>
+
+  <div class="ledger-panel">
+    <div class="ledger-panel-header">
+      <h2 class="ledger-panel-title">Daftar Pelanggan (<span th:text="${#lists.size(pelanggans)}">0</span>)</h2>
+    </div>
+
+    <div class="table-responsive" th:if="${!#lists.isEmpty(pelanggans)}">
+      <table class="table table-ledger">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Nama Pelanggan</th>
+            <th>No. HP</th>
+            <th>Alamat</th>
+            <th>Tanggal Daftar</th>
+            <th class="text-end">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="pelanggan : ${pelanggans}">
+            <td class="mono" th:text="${pelanggan.id}">1</td>
+            <td class="fw-semibold" th:text="${pelanggan.nama}">Budi</td>
+            <td class="mono" th:text="${pelanggan.noHp}">08123456789</td>
+            <td th:text="${pelanggan.alamat != null and !pelanggan.alamat.isEmpty() ? pelanggan.alamat : '-'}">Jakarta</td>
+            <td class="num text-nowrap" th:text="${pelanggan.tanggalDaftar}">2026-12-18</td>
+            <td class="text-end text-nowrap">
+              <div class="row-actions">
+                <a th:href="@{/pelanggan/detail(id=${pelanggan.id})}" class="row-action-btn">Detail</a>
+                <a th:href="@{/pelanggan/update(id=${pelanggan.id})}" class="row-action-btn edit">Ubah</a>
+                <button type="button"
+                        class="row-action-btn delete"
+                        data-bs-toggle="modal"
+                        data-bs-target="#modalDelete"
+                        th:attr="data-item-id=${pelanggan.id}, data-item-label=${pelanggan.nama}">
+                  Hapus
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="empty-ledger" th:if="${#lists.isEmpty(pelanggans)}">
+      <h6>Belum ada pelanggan terdaftar</h6>
+      <p class="mb-3">Tambahkan pelanggan baru agar dapat dipilih pada formulir transaksi.</p>
+      <a th:href="@{/pelanggan/add}" class="btn btn-enamel">Tambah Pelanggan</a>
+    </div>
+  </div>
+</main>
+
+<!-- Modal Konfirmasi Hapus -->
+<form th:action="@{/pelanggan/delete}" method="post">
+  <div class="modal fade" id="modalDelete" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title display-font fw-bold">Hapus Pelanggan</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="deleteItemId" name="id" />
+          <label for="deleteItemLabel" class="form-label">Yakin ingin menghapus pelanggan berikut?</label>
+          <input type="text" id="deleteItemLabel" name="nama" class="form-control bg-light" readonly />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-paper" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-danger">Hapus Pelanggan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
+
+<div th:replace="~{fragments/layout :: mobileDrawer(${activePage})}"></div>
+<div th:replace="~{fragments/layout :: toast}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

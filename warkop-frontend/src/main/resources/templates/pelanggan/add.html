@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Tambah Pelanggan')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar(${activePage})}"></header>
+
+<section class="page-header-band">
+  <div class="page-header-inner">
+    <div>
+      <h1 class="page-title">Tambah Pelanggan Baru</h1>
+      <p class="page-subtitle">Catat identitas dan kontak pelanggan warkop</p>
+    </div>
+    <a th:href="@{/pelanggan/}" class="btn btn-paper">Kembali ke daftar</a>
+  </div>
+</section>
+
+<main class="page-shell">
+  <div class="form-split">
+    <div class="ledger-panel">
+      <div class="ledger-panel-header">
+        <h2 class="ledger-panel-title">Formulir Pelanggan</h2>
+      </div>
+      <div class="ledger-panel-body">
+        <form th:action="@{/pelanggan/add}" method="post" th:object="${pelanggan}">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label for="nama" class="form-label">Nama Lengkap</label>
+              <input type="text" id="nama" th:field="*{nama}" class="form-control" placeholder="Contoh: Budi Santoso" required />
+            </div>
+            <div class="col-md-6">
+              <label for="noHp" class="form-label">Nomor HP</label>
+              <input type="text" id="noHp" th:field="*{noHp}" class="form-control mono" placeholder="081234567890" required />
+            </div>
+            <div class="col-md-6">
+              <label for="tanggalDaftar" class="form-label">Tanggal Daftar</label>
+              <input type="date" id="tanggalDaftar" th:field="*{tanggalDaftar}" class="form-control num" required />
+            </div>
+            <div class="col-12">
+              <label for="alamat" class="form-label">Alamat</label>
+              <textarea id="alamat" th:field="*{alamat}" class="form-control" rows="3" placeholder="Jl. Ciledug Raya No. 12, Jakarta Selatan"></textarea>
+            </div>
+          </div>
+          <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="btn btn-enamel">Simpan Pelanggan</button>
+            <a th:href="@{/pelanggan/}" class="btn btn-paper">Batal</a>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <aside class="guide-panel">
+      <h3 class="ledger-panel-title">Ketentuan pengisian</h3>
+      <ul class="guide-list">
+        <li>Nama lengkap dan nomor HP wajib diisi.</li>
+        <li>Tanggal daftar otomatis terisi hari ini dan dapat disesuaikan bila perlu.</li>
+        <li>Data pelanggan akan langsung muncul di pencarian transaksi Dine-In dan Takeaway.</li>
+      </ul>
+    </aside>
+  </div>
+</main>
+
+<div th:replace="~{fragments/layout :: mobileDrawer(${activePage})}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

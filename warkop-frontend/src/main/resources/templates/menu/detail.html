@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Detail Menu')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar(${activePage})}"></header>
+
+<section class="page-header-band">
+  <div class="page-header-inner">
+    <div>
+      <h1 class="page-title" th:text="${menu.nama}">Kopi Hitam</h1>
+      <p class="page-subtitle">Rincian data master menu warkop</p>
+    </div>
+    <div class="d-flex gap-2">
+      <a th:href="@{/menu/update(id=${menu.id})}" class="btn btn-enamel">Ubah Menu</a>
+      <a th:href="@{/menu/}" class="btn btn-paper">Kembali ke daftar</a>
+    </div>
+  </div>
+</section>
+
+<main class="page-shell">
+  <div class="ledger-panel detail-sheet">
+    <div class="ledger-panel-header">
+      <h2 class="ledger-panel-title">Informasi Menu</h2>
+      <span class="tag-enamel" th:text="${menu.kategori != null and !menu.kategori.isEmpty() ? menu.kategori : 'Umum'}">Kopi</span>
+    </div>
+    <div class="ledger-panel-body pt-1">
+      <div class="detail-rows">
+        <div class="detail-row-key">ID Menu</div>
+        <div class="detail-row-val mono" th:text="${menu.id}">1</div>
+
+        <div class="detail-row-key">Nama Menu</div>
+        <div class="detail-row-val fw-semibold" th:text="${menu.nama}">Kopi Hitam</div>
+
+        <div class="detail-row-key">Kategori</div>
+        <div class="detail-row-val" th:text="${menu.kategori}">Kopi</div>
+
+        <div class="detail-row-key">Harga Satuan</div>
+        <div class="detail-row-val num fw-bold fs-5" style="color: var(--enamel);" th:text="'Rp ' + ${#numbers.formatDecimal(menu.harga, 0, 'POINT', 0, 'COMMA')}">Rp 5.000</div>
+
+        <div class="detail-row-key border-bottom-0">Stok Tersedia</div>
+        <div class="detail-row-val num border-bottom-0" th:text="${menu.stok} + ' porsi'">50 porsi</div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div th:replace="~{fragments/layout :: mobileDrawer(${activePage})}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Detail Pelanggan')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar(${activePage})}"></header>
+
+<section class="page-header-band">
+  <div class="page-header-inner">
+    <div>
+      <h1 class="page-title" th:text="${pelanggan.nama}">Budi</h1>
+      <p class="page-subtitle">Rincian profil pelanggan terdaftar</p>
+    </div>
+    <div class="d-flex gap-2">
+      <a th:href="@{/pelanggan/update(id=${pelanggan.id})}" class="btn btn-enamel">Ubah Pelanggan</a>
+      <a th:href="@{/pelanggan/}" class="btn btn-paper">Kembali ke daftar</a>
+    </div>
+  </div>
+</section>
+
+<main class="page-shell">
+  <div class="ledger-panel detail-sheet">
+    <div class="ledger-panel-header">
+      <h2 class="ledger-panel-title">Informasi Pelanggan</h2>
+    </div>
+    <div class="ledger-panel-body pt-1">
+      <div class="detail-rows">
+        <div class="detail-row-key">ID Pelanggan</div>
+        <div class="detail-row-val mono" th:text="${pelanggan.id}">1</div>
+
+        <div class="detail-row-key">Nama Lengkap</div>
+        <div class="detail-row-val fw-semibold" th:text="${pelanggan.nama}">Budi</div>
+
+        <div class="detail-row-key">Nomor HP</div>
+        <div class="detail-row-val mono" th:text="${pelanggan.noHp}">08123456789</div>
+
+        <div class="detail-row-key">Tanggal Daftar</div>
+        <div class="detail-row-val num" th:text="${pelanggan.tanggalDaftar}">2026-12-18</div>
+
+        <div class="detail-row-key border-bottom-0">Alamat</div>
+        <div class="detail-row-val border-bottom-0" th:text="${pelanggan.alamat != null and !pelanggan.alamat.isEmpty() ? pelanggan.alamat : '-'}">-</div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div th:replace="~{fragments/layout :: mobileDrawer(${activePage})}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

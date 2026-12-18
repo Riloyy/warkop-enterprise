@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Detail Pesanan Dine-In')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar(${activePage})}"></header>
+
+<section class="page-header-band">
+  <div class="page-header-inner">
+    <div>
+      <h1 class="page-title mono" th:text="${pesanan.nomorPesanan}">DI-18122026-1001</h1>
+      <p class="page-subtitle">Nota lengkap transaksi makan di tempat</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <button type="button"
+              class="btn btn-enamel"
+              data-bs-toggle="modal"
+              data-bs-target="#modalQris"
+              th:attr="data-order-id=${pesanan.id},
+                       data-order-number=${pesanan.nomorPesanan},
+                       data-customer-name=${pesanan.pelanggan != null ? pesanan.pelanggan.nama : '-'},
+                       data-menu-label=${(pesanan.menu != null ? pesanan.menu.nama : '-') + ' x ' + pesanan.jumlah},
+                       data-amount=${pesanan.totalHarga},
+                       data-order-type='Dine-In',
+                       data-pay-status=${pesanan.statusPembayaran != null ? pesanan.statusPembayaran : 'BELUM_LUNAS'},
+                       data-pay-url=@{/pesanan-dine-in/bayar},
+                       data-redirect-url=${'/pesanan-dine-in/detail?id=' + pesanan.id},
+                       data-print-url=@{/pesanan-dine-in/struk(id=${pesanan.id})}">
+        Bayar QRIS
+      </button>
+      <a th:href="@{/pesanan-dine-in/struk(id=${pesanan.id})}" class="btn btn-paper">Cetak Struk</a>
+      <a th:href="@{/pesanan-dine-in/update(id=${pesanan.id})}" class="btn btn-paper">Ubah Pesanan</a>
+      <a th:href="@{/pesanan-dine-in/}" class="btn btn-paper">Kembali ke daftar</a>
+    </div>
+  </div>
+</section>
+
+<main class="page-shell">
+  <div class="ledger-panel detail-sheet" style="border-top: 4px solid var(--enamel);">
+    <div class="ledger-panel-header">
+      <h2 class="ledger-panel-title">Rincian Transaksi Dine-In</h2>
+      <span class="tag-enamel" th:text="${pesanan.nomorMeja}">Meja 01</span>
+    </div>
+    <div class="ledger-panel-body pt-1">
+      <div class="detail-rows">
+        <div class="detail-row-key">Nomor Pesanan</div>
+        <div class="detail-row-val mono fw-semibold" th:text="${pesanan.nomorPesanan}">DI-001</div>
+
+        <div class="detail-row-key">Tanggal Pesanan</div>
+        <div class="detail-row-val num" th:text="${pesanan.tanggalPesanan}">2026-12-18</div>
+
+        <div class="detail-row-key">Nomor Meja</div>
+        <div class="detail-row-val" th:text="${pesanan.nomorMeja}">Meja 01</div>
+
+        <div class="detail-row-key">Pelanggan</div>
+        <div class="detail-row-val fw-semibold" th:text="${pesanan.pelanggan != null ? pesanan.pelanggan.nama + ' (' + pesanan.pelanggan.noHp + ')' : '-'}">-</div>
+
+        <div class="detail-row-key">Karyawan / Kasir</div>
+        <div class="detail-row-val" th:text="${pesanan.karyawan != null ? pesanan.karyawan.nama + ' — ' + pesanan.karyawan.jabatan : '-'}">-</div>
+
+        <div class="detail-row-key">Menu Dipesan</div>
+        <div class="detail-row-val fw-semibold" th:text="${pesanan.menu != null ? pesanan.menu.nama + ' (Rp ' + #numbers.formatDecimal(pesanan.menu.harga, 0, 'POINT', 0, 'COMMA') + ')' : '-'}">-</div>
+
+        <div class="detail-row-key">Jumlah Porsi</div>
+        <div class="detail-row-val num" th:text="${pesanan.jumlah} + ' porsi'">2 porsi</div>
+
+        <div class="detail-row-key">Total Harga</div>
+        <div class="detail-row-val num display-font fs-4 fw-bold" style="color: var(--enamel);" th:text="'Rp ' + ${#numbers.formatDecimal(pesanan.totalHarga, 0, 'POINT', 0, 'COMMA')}">Rp 10.000</div>
+
+        <div class="detail-row-key">Status Pembayaran</div>
+        <div class="detail-row-val">
+          <span th:if="${pesanan.statusPembayaran == 'LUNAS'}" class="qris-status-pill paid">Lunas</span>
+          <span th:if="${pesanan.statusPembayaran != 'LUNAS'}" class="qris-status-pill waiting">Belum Lunas</span>
+        </div>
+
+        <div class="detail-row-key border-bottom-0">Catatan</div>
+        <div class="detail-row-val border-bottom-0" th:text="${pesanan.catatan != null and !pesanan.catatan.isEmpty() ? pesanan.catatan : '-'}">-</div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div th:replace="~{fragments/layout :: qrisModal}"></div>
+<div th:replace="~{fragments/layout :: mobileDrawer(${activePage})}"></div>
+<div th:replace="~{fragments/layout :: toast}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

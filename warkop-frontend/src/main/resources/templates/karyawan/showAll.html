@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Karyawan')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar(${activePage})}"></header>
+
+<section class="page-header-band">
+  <div class="page-header-inner">
+    <div>
+      <h1 class="page-title">Karyawan</h1>
+      <p class="page-subtitle">Daftar barista, kasir, dan staf operasional warkop</p>
+    </div>
+    <a th:href="@{/karyawan/add}" class="btn btn-enamel">Tambah Karyawan</a>
+  </div>
+</section>
+
+<main class="page-shell">
+  <div th:replace="~{fragments/layout :: backendErrorAlert}"></div>
+
+  <div class="ledger-panel">
+    <div class="ledger-panel-header">
+      <h2 class="ledger-panel-title">Daftar Karyawan (<span th:text="${#lists.size(karyawans)}">0</span>)</h2>
+    </div>
+
+    <div class="table-responsive" th:if="${!#lists.isEmpty(karyawans)}">
+      <table class="table table-ledger">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Nama Karyawan</th>
+            <th>Jabatan</th>
+            <th>No. HP</th>
+            <th class="text-end">Gaji Bulanan</th>
+            <th class="text-end">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="karyawan : ${karyawans}">
+            <td class="mono" th:text="${karyawan.id}">1</td>
+            <td class="fw-semibold" th:text="${karyawan.nama}">Andi</td>
+            <td><span class="tag-enamel" th:text="${karyawan.jabatan != null and !karyawan.jabatan.isEmpty() ? karyawan.jabatan : 'Staf'}">Barista</span></td>
+            <td class="mono" th:text="${karyawan.noHp}">08123456789</td>
+            <td class="text-end num fw-semibold" th:text="'Rp ' + ${#numbers.formatDecimal(karyawan.gaji, 0, 'POINT', 0, 'COMMA')}">Rp 3.000.000</td>
+            <td class="text-end text-nowrap">
+              <div class="row-actions">
+                <a th:href="@{/karyawan/detail(id=${karyawan.id})}" class="row-action-btn">Detail</a>
+                <a th:href="@{/karyawan/update(id=${karyawan.id})}" class="row-action-btn edit">Ubah</a>
+                <button type="button"
+                        class="row-action-btn delete"
+                        data-bs-toggle="modal"
+                        data-bs-target="#modalDelete"
+                        th:attr="data-item-id=${karyawan.id}, data-item-label=${karyawan.nama}">
+                  Hapus
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="empty-ledger" th:if="${#lists.isEmpty(karyawans)}">
+      <h6>Belum ada karyawan terdaftar</h6>
+      <p class="mb-3">Tambahkan barista atau kasir yang bertugas melayani transaksi.</p>
+      <a th:href="@{/karyawan/add}" class="btn btn-enamel">Tambah Karyawan</a>
+    </div>
+  </div>
+</main>
+
+<!-- Modal Konfirmasi Hapus -->
+<form th:action="@{/karyawan/delete}" method="post">
+  <div class="modal fade" id="modalDelete" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title display-font fw-bold">Hapus Karyawan</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="deleteItemId" name="id" />
+          <label for="deleteItemLabel" class="form-label">Yakin ingin menghapus karyawan berikut?</label>
+          <input type="text" id="deleteItemLabel" name="nama" class="form-control bg-light" readonly />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-paper" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-danger">Hapus Karyawan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
+
+<div th:replace="~{fragments/layout :: mobileDrawer(${activePage})}"></div>
+<div th:replace="~{fragments/layout :: toast}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

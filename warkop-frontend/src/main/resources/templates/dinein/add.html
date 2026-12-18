@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Catat Pesanan Dine-In')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar(${activePage})}"></header>
+
+<section class="page-header-band">
+  <div class="page-header-inner">
+    <div>
+      <h1 class="page-title">Catat Pesanan Dine-In</h1>
+      <p class="page-subtitle">Pilih pelanggan, karyawan, dan menu melalui pencarian datalist</p>
+    </div>
+    <a th:href="@{/pesanan-dine-in/}" class="btn btn-paper">Kembali ke daftar</a>
+  </div>
+</section>
+
+<main class="page-shell">
+  <div class="form-split">
+    <div class="ledger-panel">
+      <div class="ledger-panel-header">
+        <h2 class="ledger-panel-title">Formulir Pesanan Dine-In</h2>
+      </div>
+      <div class="ledger-panel-body">
+        <form th:action="@{/pesanan-dine-in/add}" method="post" th:object="${pesanan}">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label for="tanggalPesanan" class="form-label">Tanggal Pesanan</label>
+              <input type="date" id="tanggalPesanan" th:field="*{tanggalPesanan}" class="form-control num" required />
+            </div>
+            <div class="col-md-6">
+              <label for="nomorMeja" class="form-label">Nomor Meja</label>
+              <input type="text" id="nomorMeja" th:field="*{nomorMeja}" class="form-control" placeholder="Contoh: Meja 01" required />
+            </div>
+
+            <div class="col-md-6">
+              <label for="pelangganInput" class="form-label">Pelanggan (Cari ID / Nama)</label>
+              <input class="form-control"
+                     list="datalistPelanggans"
+                     id="pelangganInput"
+                     th:field="*{pelanggan.id}"
+                     placeholder="Pilih atau ketik ID pelanggan..."
+                     required />
+              <datalist id="datalistPelanggans">
+                <option th:each="p : ${pelanggans}"
+                        th:value="${p.id}"
+                        th:label="${p.nama + ' (' + p.noHp + ')'}"
+                        th:attr="data-nama=${p.nama}"></option>
+              </datalist>
+              <div id="pelangganPreview" class="datalist-preview"></div>
+            </div>
+
+            <div class="col-md-6">
+              <label for="karyawanInput" class="form-label">Karyawan / Kasir (Cari ID / Nama)</label>
+              <input class="form-control"
+                     list="datalistKaryawans"
+                     id="karyawanInput"
+                     th:field="*{karyawan.id}"
+                     placeholder="Pilih atau ketik ID karyawan..."
+                     required />
+              <datalist id="datalistKaryawans">
+                <option th:each="k : ${karyawans}"
+                        th:value="${k.id}"
+                        th:label="${k.nama + ' (' + k.jabatan + ')'}"
+                        th:attr="data-nama=${k.nama}"></option>
+              </datalist>
+              <div id="karyawanPreview" class="datalist-preview"></div>
+            </div>
+
+            <div class="col-md-8">
+              <label for="menuInput" class="form-label">Menu Pesanan (Cari ID / Nama)</label>
+              <input class="form-control"
+                     list="datalistMenus"
+                     id="menuInput"
+                     th:field="*{menu.id}"
+                     placeholder="Pilih atau ketik ID menu..."
+                     required />
+              <datalist id="datalistMenus">
+                <option th:each="m : ${menus}"
+                        th:value="${m.id}"
+                        th:label="${m.nama + ' — Rp ' + #numbers.formatDecimal(m.harga, 0, 'POINT', 0, 'COMMA')}"
+                        th:attr="data-nama=${m.nama}, data-harga=${m.harga}"></option>
+              </datalist>
+              <div id="menuPreview" class="datalist-preview"></div>
+            </div>
+
+            <div class="col-md-4">
+              <label for="jumlah" class="form-label">Jumlah Porsi</label>
+              <input type="number" id="jumlah" th:field="*{jumlah}" class="form-control num" min="1" required />
+            </div>
+
+            <div class="col-12">
+              <label for="catatan" class="form-label">Catatan Pesanan</label>
+              <textarea id="catatan" th:field="*{catatan}" class="form-control" rows="2" placeholder="Contoh: Gula sedikit, es batu pisah"></textarea>
+            </div>
+          </div>
+
+          <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="btn btn-enamel">Simpan Pesanan</button>
+            <a th:href="@{/pesanan-dine-in/}" class="btn btn-paper">Batal</a>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Live Order Slip Preview -->
+    <aside class="order-slip" aria-label="Pratinjau nota pesanan">
+      <div class="slip-header">
+        <h3 class="slip-title">Nota Pesanan Dine-In</h3>
+        <p class="slip-sub">Nomor transaksi dibuat otomatis saat disimpan</p>
+      </div>
+      <div class="slip-row"><span class="slip-key">Tanggal</span><span id="slipTanggal" class="slip-val num">-</span></div>
+      <div class="slip-row"><span class="slip-key">Nomor Meja</span><span id="slipContext" class="slip-val">Belum diisi</span></div>
+      <div class="slip-row"><span class="slip-key">Pelanggan</span><span id="slipPelanggan" class="slip-val">Belum dipilih</span></div>
+      <div class="slip-row"><span class="slip-key">Karyawan</span><span id="slipKaryawan" class="slip-val">Belum dipilih</span></div>
+      <div class="slip-row"><span class="slip-key">Menu</span><span id="slipMenu" class="slip-val">Belum dipilih</span></div>
+      <div class="slip-row"><span class="slip-key">Harga Satuan</span><span id="slipHarga" class="slip-val num">Rp 0</span></div>
+      <div class="slip-row"><span class="slip-key">Jumlah</span><span id="slipJumlah" class="slip-val num">1 porsi</span></div>
+      <div class="slip-total-box">
+        <span class="fw-semibold">Estimasi Total</span>
+        <span id="estimatedTotalHarga" class="slip-total-amount">Rp 0</span>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<div th:replace="~{fragments/layout :: mobileDrawer(${activePage})}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

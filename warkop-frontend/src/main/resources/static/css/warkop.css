@@ -1,0 +1,969 @@
+:root {
+  --paper: #ffffff;
+  --stone: #f2f3f0;
+  --stone-deep: #e7e9e4;
+  --enamel: #0f3d2e;
+  --enamel-hover: #0a2e22;
+  --enamel-tint: #ebf3ef;
+  --roast: #1a1715;
+  --roast-soft: #57524d;
+  --roast-muted: #78726c;
+  --kopi-susu: #9a5b13;
+  --kopi-tint: #fbf3e8;
+  --vermilion: #c02626;
+  --vermilion-tint: #fef2f2;
+  --rule: #e2e4de;
+  --rule-strong: #c8ccc3;
+  --radius-control: 5px;
+  --radius-panel: 8px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background-color: var(--stone);
+  color: var(--roast);
+  font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, .display-font {
+  font-family: "Bricolage Grotesque", "IBM Plex Sans", sans-serif;
+  letter-spacing: -0.02em;
+}
+
+.mono {
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.83rem;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--enamel);
+  outline-offset: 2px;
+}
+
+/* Architectural Top Navigation (Enamel Band) */
+.warkop-navbar {
+  background-color: var(--enamel);
+  color: #ffffff;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+}
+
+.warkop-navbar-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+  height: 62px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+.warkop-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  color: #ffffff;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.warkop-brand:hover {
+  color: #ffffff;
+}
+
+.warkop-brand-seal {
+  width: 34px;
+  height: 34px;
+  border-radius: 5px;
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  background-color: rgba(255, 255, 255, 0.08);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-weight: 700;
+  font-size: 0.95rem;
+  letter-spacing: -0.02em;
+}
+
+.warkop-brand-name {
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-weight: 700;
+  font-size: 1.08rem;
+  line-height: 1.1;
+}
+
+.warkop-nav-links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.warkop-nav-sep {
+  width: 1px;
+  height: 18px;
+  background-color: rgba(255, 255, 255, 0.2);
+  margin: 0 0.4rem;
+}
+
+.warkop-nav-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.42rem 0.78rem;
+  border-radius: var(--radius-control);
+  color: rgba(255, 255, 255, 0.8);
+  text-decoration: none;
+  font-size: 0.89rem;
+  font-weight: 500;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.warkop-nav-link:hover {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.warkop-nav-link.active {
+  color: var(--enamel);
+  background-color: #ffffff;
+  font-weight: 600;
+}
+
+.mobile-menu-trigger {
+  display: none;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+  padding: 0.38rem 0.75rem;
+  border-radius: var(--radius-control);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+/* Page Container */
+.page-shell {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 4rem;
+}
+
+/* Signature Counter Ledger Hero (Dashboard Only) */
+.counter-hero {
+  background-color: var(--enamel);
+  color: #ffffff;
+  border-bottom: 1px solid rgba(15, 61, 46, 0.15);
+}
+
+.counter-hero-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 2.25rem 1.5rem 2.5rem;
+}
+
+.counter-hero-grid {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 2.5rem;
+  align-items: end;
+}
+
+.counter-headline {
+  font-size: clamp(1.85rem, 3.2vw, 2.65rem);
+  font-weight: 700;
+  line-height: 1.12;
+  margin: 0 0 0.65rem;
+  color: #ffffff;
+}
+
+.counter-lead {
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 0.98rem;
+  max-width: 54ch;
+  margin: 0 0 1.4rem;
+}
+
+.counter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.counter-omzet-panel {
+  border-left: 1px solid rgba(255, 255, 255, 0.18);
+  padding-left: 2rem;
+}
+
+.counter-omzet-label {
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.72);
+  margin-bottom: 0.25rem;
+}
+
+.counter-omzet-value {
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-size: clamp(1.9rem, 3vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.1;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 1rem;
+}
+
+.counter-split-bar {
+  height: 7px;
+  background-color: rgba(255, 255, 255, 0.16);
+  border-radius: 99px;
+  overflow: hidden;
+  display: flex;
+  margin-bottom: 0.65rem;
+}
+
+.counter-split-dinein {
+  background-color: #7cd4a6;
+  height: 100%;
+}
+
+.counter-split-takeaway {
+  background-color: #f3b562;
+  height: 100%;
+}
+
+.counter-split-legend {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.84rem;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.legend-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 0.4rem;
+}
+
+/* Inline Master Ledger Strip (Replaces Generic KPI Card Grid) */
+.master-strip {
+  background-color: var(--paper);
+  border-bottom: 1px solid var(--rule);
+}
+
+.master-strip-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+}
+
+.master-strip-cell {
+  padding: 1.1rem 1.25rem 1.1rem 0;
+  border-right: 1px solid var(--rule);
+  margin-right: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  text-decoration: none;
+  color: inherit;
+  transition: color 0.14s ease;
+}
+
+.master-strip-cell:last-child {
+  border-right: 0;
+  margin-right: 0;
+  padding-right: 0;
+}
+
+.master-strip-cell:hover .strip-name {
+  color: var(--enamel);
+}
+
+.strip-name {
+  font-size: 0.83rem;
+  color: var(--roast-soft);
+  font-weight: 500;
+}
+
+.strip-count {
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-size: 1.55rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--roast);
+  font-variant-numeric: tabular-nums;
+}
+
+.strip-meta {
+  font-size: 0.78rem;
+  color: var(--roast-muted);
+}
+
+/* Subpage Header Band */
+.page-header-band {
+  background-color: var(--paper);
+  border-bottom: 1px solid var(--rule);
+}
+
+.page-header-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 1.5rem 1.5rem 1.4rem;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.page-title {
+  margin: 0;
+  font-size: 1.65rem;
+  font-weight: 700;
+  color: var(--roast);
+  line-height: 1.2;
+}
+
+.page-subtitle {
+  margin: 0.25rem 0 0;
+  font-size: 0.9rem;
+  color: var(--roast-soft);
+}
+
+/* Ledger Panel (Quiet White Sheet, Hairline Border, No Drop-Shadow Soup) */
+.ledger-panel {
+  background-color: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-panel);
+}
+
+.ledger-panel-header {
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--rule);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.ledger-panel-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--roast);
+}
+
+.ledger-panel-body {
+  padding: 1.35rem 1.25rem;
+}
+
+/* Buttons */
+.btn-enamel {
+  background-color: var(--enamel);
+  border: 1px solid var(--enamel);
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 0.885rem;
+  padding: 0.52rem 1.05rem;
+  border-radius: var(--radius-control);
+}
+
+.btn-enamel:hover,
+.btn-enamel:focus {
+  background-color: var(--enamel-hover);
+  border-color: var(--enamel-hover);
+  color: #ffffff;
+}
+
+.btn-hero-light {
+  background-color: #ffffff;
+  border: 1px solid #ffffff;
+  color: var(--enamel);
+  font-weight: 600;
+  font-size: 0.885rem;
+  padding: 0.55rem 1.1rem;
+  border-radius: var(--radius-control);
+}
+
+.btn-hero-light:hover {
+  background-color: var(--stone);
+  color: var(--enamel);
+}
+
+.btn-hero-ghost {
+  background-color: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #ffffff;
+  font-weight: 500;
+  font-size: 0.885rem;
+  padding: 0.55rem 1.05rem;
+  border-radius: var(--radius-control);
+}
+
+.btn-hero-ghost:hover {
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+.btn-paper {
+  background-color: var(--paper);
+  border: 1px solid var(--rule-strong);
+  color: var(--roast);
+  font-weight: 500;
+  font-size: 0.885rem;
+  padding: 0.52rem 1rem;
+  border-radius: var(--radius-control);
+}
+
+.btn-paper:hover {
+  background-color: var(--stone);
+  border-color: #aeb4a8;
+  color: var(--roast);
+}
+
+/* Tables */
+.table-ledger {
+  width: 100%;
+  margin-bottom: 0;
+}
+
+.table-ledger thead th {
+  background-color: #fafbf9;
+  color: var(--roast-soft);
+  font-weight: 600;
+  font-size: 0.8125rem;
+  padding: 0.78rem 1.1rem;
+  border-bottom: 1px solid var(--rule);
+  white-space: nowrap;
+}
+
+.table-ledger tbody td {
+  padding: 0.85rem 1.1rem;
+  vertical-align: middle;
+  border-bottom: 1px solid #eef0eb;
+  color: var(--roast);
+}
+
+.table-ledger tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.table-ledger tbody tr:hover {
+  background-color: #fafbf9;
+}
+
+.row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.row-action-btn {
+  padding: 0.28rem 0.62rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  border-radius: 4px;
+  border: 1px solid var(--rule-strong);
+  background-color: var(--paper);
+  color: var(--roast);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.row-action-btn:hover {
+  background-color: var(--stone);
+  color: var(--roast);
+}
+
+.row-action-btn.edit:hover {
+  border-color: var(--enamel);
+  color: var(--enamel);
+}
+
+.row-action-btn.delete {
+  color: var(--vermilion);
+  border-color: #efcaca;
+}
+
+.row-action-btn.delete:hover {
+  background-color: var(--vermilion-tint);
+  border-color: var(--vermilion);
+}
+
+/* Tags */
+.tag-enamel {
+  display: inline-block;
+  background-color: var(--enamel-tint);
+  color: var(--enamel);
+  font-weight: 600;
+  font-size: 0.79rem;
+  padding: 0.24rem 0.56rem;
+  border-radius: 4px;
+}
+
+.tag-kopi {
+  display: inline-block;
+  background-color: var(--kopi-tint);
+  color: var(--kopi-susu);
+  font-weight: 600;
+  font-size: 0.79rem;
+  padding: 0.24rem 0.56rem;
+  border-radius: 4px;
+}
+
+/* Asymmetric Form + Live Order Slip Layout */
+.form-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(280px, 0.95fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.form-label {
+  font-weight: 600;
+  font-size: 0.855rem;
+  color: var(--roast);
+  margin-bottom: 0.35rem;
+}
+
+.form-control,
+.form-select {
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-control);
+  padding: 0.56rem 0.78rem;
+  font-size: 0.925rem;
+  color: var(--roast);
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--enamel);
+  box-shadow: 0 0 0 0.18rem rgba(15, 61, 46, 0.14);
+}
+
+.datalist-preview {
+  font-size: 0.8rem;
+  color: var(--enamel);
+  margin-top: 0.3rem;
+  min-height: 1.2rem;
+}
+
+/* Live Order Slip (Nota Bon Kasir) */
+.order-slip {
+  background-color: var(--paper);
+  border: 1px solid var(--rule);
+  border-top: 4px solid var(--enamel);
+  border-radius: var(--radius-panel);
+  padding: 1.25rem;
+  position: sticky;
+  top: 82px;
+}
+
+.order-slip.takeaway-slip {
+  border-top-color: var(--kopi-susu);
+}
+
+.slip-header {
+  padding-bottom: 0.9rem;
+  border-bottom: 1px dashed var(--rule-strong);
+  margin-bottom: 0.9rem;
+}
+
+.slip-title {
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.slip-sub {
+  font-size: 0.82rem;
+  color: var(--roast-muted);
+  margin: 0.15rem 0 0;
+}
+
+.slip-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.42rem 0;
+  font-size: 0.875rem;
+}
+
+.slip-key {
+  color: var(--roast-soft);
+}
+
+.slip-val {
+  font-weight: 600;
+  color: var(--roast);
+  text-align: right;
+}
+
+.slip-total-box {
+  margin-top: 0.85rem;
+  padding-top: 0.9rem;
+  border-top: 1px dashed var(--rule-strong);
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.slip-total-amount {
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--enamel);
+  font-variant-numeric: tabular-nums;
+}
+
+.takeaway-slip .slip-total-amount {
+  color: var(--kopi-susu);
+}
+
+.guide-panel {
+  background-color: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-panel);
+  padding: 1.25rem;
+}
+
+.guide-list {
+  margin: 0.75rem 0 0;
+  padding-left: 1.1rem;
+  color: var(--roast-soft);
+  font-size: 0.875rem;
+}
+
+.guide-list li + li {
+  margin-top: 0.45rem;
+}
+
+/* Detail Sheet */
+.detail-sheet {
+  max-width: 760px;
+}
+
+.detail-rows {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+}
+
+.detail-row-key,
+.detail-row-val {
+  padding: 0.8rem 0;
+  border-bottom: 1px solid #eef0eb;
+}
+
+.detail-row-key {
+  color: var(--roast-soft);
+  font-weight: 500;
+  font-size: 0.885rem;
+}
+
+.detail-row-val {
+  color: var(--roast);
+  font-size: 0.94rem;
+}
+
+/* Empty State */
+.empty-ledger {
+  text-align: center;
+  padding: 3.25rem 1.5rem;
+  color: var(--roast-soft);
+}
+
+.empty-ledger h6 {
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-size: 1.05rem;
+  color: var(--roast);
+  font-weight: 700;
+  margin-bottom: 0.35rem;
+}
+
+/* Toast Notification */
+.warkop-toast-wrap {
+  position: fixed;
+  top: 76px;
+  right: 1.5rem;
+  z-index: 1090;
+}
+
+.warkop-toast {
+  border-radius: var(--radius-panel);
+  border: 1px solid var(--rule-strong);
+  box-shadow: 0 12px 28px rgba(26, 23, 21, 0.12);
+  min-width: 300px;
+}
+
+.warkop-toast.toast-success {
+  border-left: 4px solid var(--enamel);
+}
+
+.warkop-toast.toast-failed {
+  border-left: 4px solid var(--vermilion);
+}
+
+/* Responsive */
+@media (max-width: 991.98px) {
+  .warkop-nav-links {
+    display: none;
+  }
+
+  .mobile-menu-trigger {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .counter-hero-grid {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+
+  .counter-omzet-panel {
+    border-left: 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.18);
+    padding-left: 0;
+    padding-top: 1.25rem;
+  }
+
+  .master-strip-inner {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .master-strip-cell {
+    border-right: 0;
+    border-bottom: 1px solid var(--rule);
+    margin-right: 0;
+    padding: 0.9rem 0.5rem;
+  }
+
+  .form-split {
+    grid-template-columns: 1fr;
+  }
+
+  .order-slip {
+    position: static;
+  }
+
+  .detail-rows {
+    grid-template-columns: 1fr;
+  }
+
+  .detail-row-key {
+    padding-bottom: 0.15rem;
+    border-bottom: 0;
+  }
+
+  .detail-row-val {
+    padding-top: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* QRIS Payment Card & Modal */
+.qris-frame {
+  border: 1.5px solid var(--rule-strong);
+  border-radius: var(--radius-panel);
+  background-color: var(--paper);
+  overflow: hidden;
+}
+
+.qris-frame-head {
+  background-color: var(--enamel);
+  color: #ffffff;
+  padding: 0.85rem 1rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.qris-wordmark {
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-weight: 700;
+  font-size: 1.05rem;
+  letter-spacing: 0.04em;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.qris-tag-badge {
+  background-color: #ffffff;
+  color: var(--enamel);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.16rem 0.45rem;
+  border-radius: 3px;
+}
+
+.qris-svg-box {
+  width: 224px;
+  max-width: 100%;
+  margin: 1.15rem auto 0.75rem;
+  padding: 0.6rem;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background-color: #ffffff;
+}
+
+.qris-status-pill {
+  display: inline-block;
+  padding: 0.25rem 0.65rem;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.qris-status-pill.waiting {
+  background-color: var(--kopi-tint);
+  color: var(--kopi-susu);
+}
+
+.qris-status-pill.paid {
+  background-color: var(--enamel-tint);
+  color: var(--enamel);
+}
+
+.row-action-btn.qris {
+  color: var(--enamel);
+  border-color: #b7d3c6;
+  background-color: var(--enamel-tint);
+}
+
+.row-action-btn.qris:hover {
+  background-color: var(--enamel);
+  border-color: var(--enamel);
+  color: #ffffff;
+}
+
+/* Thermal Receipt (Struk 80mm) */
+.receipt-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 380px) minmax(260px, 1fr);
+  gap: 2rem;
+  align-items: start;
+  max-width: 900px;
+}
+
+.thermal-receipt {
+  background-color: #ffffff;
+  border: 1px solid var(--rule-strong);
+  border-radius: 4px;
+  padding: 1.5rem 1.35rem;
+  color: #111111;
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  box-shadow: 0 8px 24px rgba(26, 23, 21, 0.06);
+}
+
+.receipt-center {
+  text-align: center;
+}
+
+.receipt-brand {
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  margin-bottom: 0.15rem;
+}
+
+.receipt-divider {
+  border: 0;
+  border-top: 1px dashed #8a8a8a;
+  margin: 0.8rem 0;
+}
+
+.receipt-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.25rem;
+}
+
+.receipt-total {
+  font-size: 1.02rem;
+  font-weight: 700;
+  margin-top: 0.35rem;
+}
+
+.receipt-qr-wrap {
+  width: 158px;
+  margin: 0.75rem auto 0.45rem;
+  padding: 0.35rem;
+  border: 1px solid #d4d4d4;
+  background: #ffffff;
+}
+
+@media (max-width: 767.98px) {
+  .receipt-stage {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media print {
+  @page {
+    margin: 6mm;
+  }
+
+  body {
+    background: #ffffff !important;
+  }
+
+  .no-print,
+  .warkop-navbar,
+  .page-header-band,
+  .warkop-toast-wrap,
+  .offcanvas {
+    display: none !important;
+  }
+
+  .page-shell {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+  }
+
+  .receipt-stage {
+    display: block !important;
+    max-width: 80mm !important;
+    margin: 0 auto !important;
+  }
+
+  .thermal-receipt {
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    width: 100% !important;
+  }
+}

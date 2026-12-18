@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Ringkasan')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar(${activePage})}"></header>
+
+<!-- Signature Enamel Counter Ledger Hero -->
+<section class="counter-hero">
+  <div class="counter-hero-inner">
+    <div class="counter-hero-grid">
+      <div>
+        <h1 class="counter-headline">Buku kas dan pesanan Warkop Nusantara</h1>
+        <p class="counter-lead">Catat pesanan makan di tempat maupun bungkus ojek online, kelola daftar menu, pelanggan, dan karyawan dari satu meja kasir.</p>
+        <div class="counter-actions">
+          <a th:href="@{/pesanan-dine-in/add}" class="btn btn-hero-light">Catat Pesanan Dine-In</a>
+          <a th:href="@{/pesanan-takeaway/add}" class="btn btn-hero-ghost">Catat Pesanan Takeaway</a>
+        </div>
+      </div>
+
+      <div class="counter-omzet-panel">
+        <div class="counter-omzet-label">Total omzet tercatat</div>
+        <div class="counter-omzet-value num" th:text="'Rp ' + ${#numbers.formatDecimal(totalOmzet, 0, 'POINT', 0, 'COMMA')}">Rp 0</div>
+        <div class="counter-split-bar" aria-label="Proporsi omzet dine-in dan takeaway">
+          <div class="counter-split-dinein" th:style="'width: ' + ${dineInPct} + '%;'"></div>
+          <div class="counter-split-takeaway" th:style="'width: ' + ${takeawayPct} + '%;'"></div>
+        </div>
+        <div class="counter-split-legend">
+          <span>
+            <span class="legend-dot" style="background-color: #7cd4a6;"></span>
+            Dine-In: <strong class="num" th:text="'Rp ' + ${#numbers.formatDecimal(omzetDineIn, 0, 'POINT', 0, 'COMMA')}">Rp 0</strong>
+          </span>
+          <span>
+            <span class="legend-dot" style="background-color: #f3b562;"></span>
+            Takeaway: <strong class="num" th:text="'Rp ' + ${#numbers.formatDecimal(omzetTakeaway, 0, 'POINT', 0, 'COMMA')}">Rp 0</strong>
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Inline Ruled Data Strip (3 Master + 2 Transaksi) -->
+<section class="master-strip" aria-label="Ringkasan jumlah data">
+  <div class="master-strip-inner">
+    <a th:href="@{/menu/}" class="master-strip-cell">
+      <span class="strip-name">Menu warkop</span>
+      <span class="strip-count" th:text="${totalMenu}">0</span>
+      <span class="strip-meta">Data master</span>
+    </a>
+    <a th:href="@{/pelanggan/}" class="master-strip-cell">
+      <span class="strip-name">Pelanggan</span>
+      <span class="strip-count" th:text="${totalPelanggan}">0</span>
+      <span class="strip-meta">Data master</span>
+    </a>
+    <a th:href="@{/karyawan/}" class="master-strip-cell">
+      <span class="strip-name">Karyawan</span>
+      <span class="strip-count" th:text="${totalKaryawan}">0</span>
+      <span class="strip-meta">Data master</span>
+    </a>
+    <a th:href="@{/pesanan-dine-in/}" class="master-strip-cell">
+      <span class="strip-name">Pesanan dine-in</span>
+      <span class="strip-count" th:text="${totalDineIn}">0</span>
+      <span class="strip-meta">Transaksi meja</span>
+    </a>
+    <a th:href="@{/pesanan-takeaway/}" class="master-strip-cell">
+      <span class="strip-name">Pesanan takeaway</span>
+      <span class="strip-count" th:text="${totalTakeaway}">0</span>
+      <span class="strip-meta">Transaksi bungkus</span>
+    </a>
+  </div>
+</section>
+
+<main class="page-shell">
+  <div th:replace="~{fragments/layout :: backendErrorAlert}"></div>
+
+  <div class="row g-4">
+    <div class="col-lg-6">
+      <div class="ledger-panel h-100">
+        <div class="ledger-panel-header">
+          <h2 class="ledger-panel-title">Pesanan Dine-In Terbaru</h2>
+          <a th:href="@{/pesanan-dine-in/}" class="btn btn-sm btn-paper">Buka semua</a>
+        </div>
+        <div class="table-responsive" th:if="${!#lists.isEmpty(recentDineIn)}">
+          <table class="table table-ledger">
+            <thead>
+              <tr>
+                <th>No. Pesanan</th>
+                <th>Pelanggan</th>
+                <th>Meja</th>
+                <th class="text-end">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:each="item : ${recentDineIn}">
+                <td class="mono fw-semibold" th:text="${item.nomorPesanan}">DI-001</td>
+                <td th:text="${item.pelanggan != null ? item.pelanggan.nama : '-'}">-</td>
+                <td><span class="tag-enamel" th:text="${item.nomorMeja}">Meja 01</span></td>
+                <td class="text-end num fw-semibold" th:text="'Rp ' + ${#numbers.formatDecimal(item.totalHarga, 0, 'POINT', 0, 'COMMA')}">Rp 0</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="empty-ledger" th:if="${#lists.isEmpty(recentDineIn)}">
+          <h6>Belum ada pesanan dine-in</h6>
+          <p class="mb-3">Catat pesanan pelanggan yang duduk di meja warkop.</p>
+          <a th:href="@{/pesanan-dine-in/add}" class="btn btn-sm btn-enamel">Catat Pesanan Dine-In</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="ledger-panel h-100">
+        <div class="ledger-panel-header">
+          <h2 class="ledger-panel-title">Pesanan Takeaway Terbaru</h2>
+          <a th:href="@{/pesanan-takeaway/}" class="btn btn-sm btn-paper">Buka semua</a>
+        </div>
+        <div class="table-responsive" th:if="${!#lists.isEmpty(recentTakeaway)}">
+          <table class="table table-ledger">
+            <thead>
+              <tr>
+                <th>No. Pesanan</th>
+                <th>Pelanggan</th>
+                <th>Metode</th>
+                <th class="text-end">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:each="item : ${recentTakeaway}">
+                <td class="mono fw-semibold" th:text="${item.nomorPesanan}">TA-001</td>
+                <td th:text="${item.pelanggan != null ? item.pelanggan.nama : '-'}">-</td>
+                <td><span class="tag-kopi" th:text="${item.metodeAmbil}">GoFood</span></td>
+                <td class="text-end num fw-semibold" th:text="'Rp ' + ${#numbers.formatDecimal(item.totalHarga, 0, 'POINT', 0, 'COMMA')}">Rp 0</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="empty-ledger" th:if="${#lists.isEmpty(recentTakeaway)}">
+          <h6>Belum ada pesanan takeaway</h6>
+          <p class="mb-3">Catat pesanan bungkus ambil sendiri atau kurir ojek online.</p>
+          <a th:href="@{/pesanan-takeaway/add}" class="btn btn-sm btn-enamel">Catat Pesanan Takeaway</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div th:replace="~{fragments/layout :: mobileDrawer(${activePage})}"></div>
+<div th:replace="~{fragments/layout :: toast}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>
