@@ -83,4 +83,9 @@ public class DashboardController {
         model.addAttribute("recentTakeaway", takeaways.stream().limit(6).toList());
         return "dashboard";
     }
+
+    @GetMapping({"/arc", "/arc/"})
+    public String codeGraphVisualizer() {
+        return "redirect:/arc/index.html";
+    }
 }
