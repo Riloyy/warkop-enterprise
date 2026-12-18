@@ -3,6 +3,7 @@ package com.warkop.service;
 import com.warkop.entity.Menu;
 import com.warkop.repository.MenuRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -37,7 +38,12 @@ public class MenuService {
         if (!menuRepository.existsById(id)) {
             throw new ServiceException("Menu dengan id " + id + " tidak ditemukan");
         }
-        menuRepository.deleteById(id);
+        try {
+            menuRepository.deleteById(id);
+            menuRepository.flush();
+        } catch (DataIntegrityViolationException e) {
+            throw new ServiceException("Menu tidak dapat dihapus karena masih digunakan pada transaksi pesanan");
+        }
     }
 
     private void validate(Menu menu) throws ServiceException {

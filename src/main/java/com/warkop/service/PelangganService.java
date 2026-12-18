@@ -3,6 +3,7 @@ package com.warkop.service;
 import com.warkop.entity.Pelanggan;
 import com.warkop.repository.PelangganRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -43,7 +44,12 @@ public class PelangganService {
         if (!pelangganRepository.existsById(id)) {
             throw new ServiceException("Pelanggan dengan id " + id + " tidak ditemukan");
         }
-        pelangganRepository.deleteById(id);
+        try {
+            pelangganRepository.deleteById(id);
+            pelangganRepository.flush();
+        } catch (DataIntegrityViolationException e) {
+            throw new ServiceException("Pelanggan tidak dapat dihapus karena masih digunakan pada transaksi pesanan");
+        }
     }
 
     private void validate(Pelanggan pelanggan) throws ServiceException {
