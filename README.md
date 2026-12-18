@@ -108,7 +108,9 @@ cd warkop-frontend
 mvn clean test
 mvn spring-boot:run
 ```
-Buka browser ke: **http://localhost:8080**
+Buka browser ke:
+- **Aplikasi Web:** **http://localhost:8080**
+- **Interactive Code Graph & 3D Isometric Visualizer:** **http://localhost:8080/arc/** (`#/flows/pesan-dinein/1`, `#/iso/stok-kurang/1`, `#/map`, `#/code`)
 
 ### 3. Muat Data Contoh Demo (`seed.sql`)
 Untuk mengisi database dengan data contoh siap presentasi (`8 Menu`, `5 Pelanggan`, `4 Karyawan`, `5 Pesanan Dine-In`, `5 Pesanan Takeaway`):
@@ -124,6 +126,7 @@ Import file `warkop.postman_collection.json` ke Postman (`baseUrl = http://local
 ### 5. Bahan Presentasi UAS
 - Slide Presentasi: `Presentasi_UAS_Warkop_Nusantara.pptx`
 - Panduan Demo & Tanya Jawab Kelompok: `PANDUAN_PRESENTASI_UAS.md`
+- Visualisasi Interaktif Alur & Arsitektur 3D (`/arc`): `http://localhost:8080/arc/` (7 skenario alur end-to-end dengan kode asli & animasi 3D isometric)
 
 ## Daftar Endpoint Backend (Port `8090`)
 

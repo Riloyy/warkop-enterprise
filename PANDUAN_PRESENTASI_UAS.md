@@ -26,7 +26,7 @@
    ```
 5. **Siapkan 4 jendela di layar**:
    - Slide presentasi: `Presentasi_UAS_Warkop_Nusantara.pptx`
-   - Browser: `http://localhost:8080`
+   - Browser Tab 1: `http://localhost:8080` (aplikasi utama) & Tab 2: `http://localhost:8080/arc/` (visualisasi interaktif Sequence & 3D Isometric saat menjelaskan kode!)
    - Postman: import `warkop.postman_collection.json` (`baseUrl = http://localhost:8090`)
    - IDE / Editor: buka 6 file alur kode end-to-end (daftar di Bagian 4).
 
