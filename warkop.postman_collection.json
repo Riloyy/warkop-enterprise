@@ -1,19 +1,19 @@
 {
   "info": {
-    "name": "Warkop API",
+    "name": "Warkop Enterprise API (UAS)",
     "_postman_id": "warkop-collection",
-    "description": "Collection untuk pengujian RESTful API Warkop (Menu, Pelanggan, Karyawan)",
+    "description": "Collection untuk pengujian RESTful API Warkop Enterprise: 3 Master (Menu, Pelanggan, Karyawan) + 2 Transaksi (Pesanan Dine-In, Pesanan Takeaway)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     {
       "key": "baseUrl",
-      "value": "http://localhost:8080"
+      "value": "http://localhost:8090"
     }
   ],
   "item": [
     {
-      "name": "Menu",
+      "name": "Master - Menu",
       "item": [
         {
           "name": "Menu - getAll",
@@ -43,7 +43,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nama\": \"Kopi Hitam\",\n  \"kategori\": \"Kopi\",\n  \"harga\": 5000,\n  \"stok\": 50\n}"
+              "raw": "{\n  \"nama\": \"Kopi Hitam Tubruk\",\n  \"kategori\": \"Kopi\",\n  \"harga\": 6000,\n  \"stok\": 50\n}"
             },
             "url": "{{baseUrl}}/menu/add"
           }
@@ -60,13 +60,21 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nama\": \"Kopi Hitam Spesial\",\n  \"kategori\": \"Kopi\",\n  \"harga\": 7000,\n  \"stok\": 40\n}"
+              "raw": "{\n  \"nama\": \"Kopi Hitam Spesial\",\n  \"kategori\": \"Kopi\",\n  \"harga\": 8000,\n  \"stok\": 40\n}"
             },
             "url": "{{baseUrl}}/menu/update/1"
           }
         },
         {
-          "name": "Menu - deleteById",
+          "name": "Menu - deleteById (sukses, ID 8 bebas relasi)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/menu/deleteById/8"
+          }
+        },
+        {
+          "name": "Menu - deleteById (error, ID 1 masih dipakai transaksi)",
           "request": {
             "method": "DELETE",
             "header": [],
@@ -101,7 +109,7 @@
       ]
     },
     {
-      "name": "Pelanggan",
+      "name": "Master - Pelanggan",
       "item": [
         {
           "name": "Pelanggan - getAll",
@@ -131,7 +139,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nama\": \"Budi\",\n  \"noHp\": \"08123456789\",\n  \"alamat\": \"Jakarta\",\n  \"tanggalDaftar\": \"2026-11-28\"\n}"
+              "raw": "{\n  \"nama\": \"Budi Santoso\",\n  \"noHp\": \"081234567890\",\n  \"alamat\": \"Jl. Ciledug Raya No. 12, Jakarta\",\n  \"tanggalDaftar\": \"2026-12-18\"\n}"
             },
             "url": "{{baseUrl}}/pelanggan/add"
           }
@@ -148,13 +156,21 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nama\": \"Budi Santoso\",\n  \"noHp\": \"08123456789\",\n  \"alamat\": \"Bandung\",\n  \"tanggalDaftar\": \"2026-11-28\"\n}"
+              "raw": "{\n  \"nama\": \"Budi Santoso\",\n  \"noHp\": \"081299998888\",\n  \"alamat\": \"Jl. Petukangan Utara No. 8, Jakarta\",\n  \"tanggalDaftar\": \"2026-12-18\"\n}"
             },
             "url": "{{baseUrl}}/pelanggan/update/1"
           }
         },
         {
-          "name": "Pelanggan - deleteById",
+          "name": "Pelanggan - deleteById (sukses, ID 5 bebas relasi)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/pelanggan/deleteById/5"
+          }
+        },
+        {
+          "name": "Pelanggan - deleteById (error, ID 1 masih dipakai transaksi)",
           "request": {
             "method": "DELETE",
             "header": [],
@@ -189,7 +205,7 @@
       ]
     },
     {
-      "name": "Karyawan",
+      "name": "Master - Karyawan",
       "item": [
         {
           "name": "Karyawan - getAll",
@@ -219,7 +235,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nama\": \"Andi\",\n  \"jabatan\": \"Barista\",\n  \"noHp\": \"08123456789\",\n  \"gaji\": 3000000\n}"
+              "raw": "{\n  \"nama\": \"Andi Pratama\",\n  \"jabatan\": \"Barista\",\n  \"noHp\": \"081345678901\",\n  \"gaji\": 3200000\n}"
             },
             "url": "{{baseUrl}}/karyawan/add"
           }
@@ -236,13 +252,21 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nama\": \"Andi Pratama\",\n  \"jabatan\": \"Kasir\",\n  \"noHp\": \"08123456789\",\n  \"gaji\": 3500000\n}"
+              "raw": "{\n  \"nama\": \"Andi Pratama\",\n  \"jabatan\": \"Kepala Barista\",\n  \"noHp\": \"081345678901\",\n  \"gaji\": 3800000\n}"
             },
             "url": "{{baseUrl}}/karyawan/update/1"
           }
         },
         {
-          "name": "Karyawan - deleteById",
+          "name": "Karyawan - deleteById (sukses, ID 4 bebas relasi)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/karyawan/deleteById/4"
+          }
+        },
+        {
+          "name": "Karyawan - deleteById (error, ID 1 masih dipakai transaksi)",
           "request": {
             "method": "DELETE",
             "header": [],
@@ -272,6 +296,216 @@
               "raw": "{\n  \"nama\": \"\",\n  \"noHp\": \"\",\n  \"gaji\": 0\n}"
             },
             "url": "{{baseUrl}}/karyawan/add"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Transaksi - Pesanan Dine-In",
+      "item": [
+        {
+          "name": "Pesanan Dine-In - getAll",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/pesanan-dine-in/getAll"
+          }
+        },
+        {
+          "name": "Pesanan Dine-In - getById",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/pesanan-dine-in/getById/1"
+          }
+        },
+        {
+          "name": "Pesanan Dine-In - add",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tanggalPesanan\": \"2026-12-18\",\n  \"pelanggan\": { \"id\": 1 },\n  \"karyawan\": { \"id\": 1 },\n  \"menu\": { \"id\": 1 },\n  \"nomorMeja\": \"Meja 01\",\n  \"jumlah\": 2,\n  \"catatan\": \"Gula sedikit, gelas hangat\"\n}"
+            },
+            "url": "{{baseUrl}}/pesanan-dine-in/add"
+          }
+        },
+        {
+          "name": "Pesanan Dine-In - update",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tanggalPesanan\": \"2026-12-18\",\n  \"pelanggan\": { \"id\": 1 },\n  \"karyawan\": { \"id\": 1 },\n  \"menu\": { \"id\": 1 },\n  \"nomorMeja\": \"Meja 04\",\n  \"jumlah\": 3,\n  \"catatan\": \"Tambah es batu pisah\"\n}"
+            },
+            "url": "{{baseUrl}}/pesanan-dine-in/update/1"
+          }
+        },
+        {
+          "name": "Pesanan Dine-In - bayar (konfirmasi Lunas)",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "{{baseUrl}}/pesanan-dine-in/bayar/3"
+          }
+        },
+        {
+          "name": "Pesanan Dine-In - deleteById (kembalikan stok otomatis)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/pesanan-dine-in/deleteById/5"
+          }
+        },
+        {
+          "name": "Pesanan Dine-In - add (error, stok tidak mencukupi)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tanggalPesanan\": \"2026-12-18\",\n  \"pelanggan\": { \"id\": 1 },\n  \"karyawan\": { \"id\": 1 },\n  \"menu\": { \"id\": 1 },\n  \"nomorMeja\": \"Meja 01\",\n  \"jumlah\": 999\n}"
+            },
+            "url": "{{baseUrl}}/pesanan-dine-in/add"
+          }
+        },
+        {
+          "name": "Pesanan Dine-In - add (error, relasi tidak ditemukan)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tanggalPesanan\": \"2026-12-18\",\n  \"pelanggan\": { \"id\": 999 },\n  \"karyawan\": { \"id\": 1 },\n  \"menu\": { \"id\": 1 },\n  \"nomorMeja\": \"Meja 01\",\n  \"jumlah\": 1\n}"
+            },
+            "url": "{{baseUrl}}/pesanan-dine-in/add"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Transaksi - Pesanan Takeaway",
+      "item": [
+        {
+          "name": "Pesanan Takeaway - getAll",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/pesanan-takeaway/getAll"
+          }
+        },
+        {
+          "name": "Pesanan Takeaway - getById",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/pesanan-takeaway/getById/1"
+          }
+        },
+        {
+          "name": "Pesanan Takeaway - add",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tanggalPesanan\": \"2026-12-18\",\n  \"pelanggan\": { \"id\": 1 },\n  \"karyawan\": { \"id\": 1 },\n  \"menu\": { \"id\": 1 },\n  \"metodeAmbil\": \"GoFood\",\n  \"jumlah\": 2,\n  \"catatan\": \"Bungkus plastik terpisah\"\n}"
+            },
+            "url": "{{baseUrl}}/pesanan-takeaway/add"
+          }
+        },
+        {
+          "name": "Pesanan Takeaway - update",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tanggalPesanan\": \"2026-12-18\",\n  \"pelanggan\": { \"id\": 1 },\n  \"karyawan\": { \"id\": 1 },\n  \"menu\": { \"id\": 1 },\n  \"metodeAmbil\": \"Ambil Sendiri\",\n  \"jumlah\": 4,\n  \"catatan\": \"Sertakan sendok plastik\"\n}"
+            },
+            "url": "{{baseUrl}}/pesanan-takeaway/update/1"
+          }
+        },
+        {
+          "name": "Pesanan Takeaway - bayar (konfirmasi Lunas)",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "{{baseUrl}}/pesanan-takeaway/bayar/2"
+          }
+        },
+        {
+          "name": "Pesanan Takeaway - deleteById (kembalikan stok otomatis)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/pesanan-takeaway/deleteById/5"
+          }
+        },
+        {
+          "name": "Pesanan Takeaway - add (error, stok tidak mencukupi)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tanggalPesanan\": \"2026-12-18\",\n  \"pelanggan\": { \"id\": 1 },\n  \"karyawan\": { \"id\": 1 },\n  \"menu\": { \"id\": 1 },\n  \"metodeAmbil\": \"GoFood\",\n  \"jumlah\": 999\n}"
+            },
+            "url": "{{baseUrl}}/pesanan-takeaway/add"
+          }
+        },
+        {
+          "name": "Pesanan Takeaway - add (error, relasi tidak ditemukan)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tanggalPesanan\": \"2026-12-18\",\n  \"pelanggan\": { \"id\": 1 },\n  \"karyawan\": { \"id\": 999 },\n  \"menu\": { \"id\": 1 },\n  \"metodeAmbil\": \"GrabFood\",\n  \"jumlah\": 1\n}"
+            },
+            "url": "{{baseUrl}}/pesanan-takeaway/add"
           }
         }
       ]
