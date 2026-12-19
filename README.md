@@ -1,6 +1,6 @@
 # Warkop Nusantara — Proyek UAS Pemrograman Java Web & Enterprise (PG191)
 
-Aplikasi web enterprise full-stack (**Spring Boot Backend REST API + Spring Web & Thymeleaf Frontend** terintegrasi via `RestTemplate`) untuk pengelolaan operasional warkop: **3 Data Master** dan **2 Data Transaksi** lengkap dengan CRUD, validasi relasi, nomor transaksi otomatis, unit test, dan koleksi Postman.
+Aplikasi web enterprise full-stack (**Spring Boot Backend REST API + Spring Web & Thymeleaf Frontend** terintegrasi via `RestTemplate`) untuk pengelolaan operasional warkop: **3 Data Master** dan **2 Data Transaksi** lengkap dengan CRUD, validasi relasi, nomor transaksi otomatis, validasi & pengurangan stok menu, tanggal pesanan yang selalu hari ini, form pemesanan multi-menu dengan panel samping, konfirmasi pembayaran QRIS (timer 5 menit) sebelum pesanan disimpan, daftar transaksi gabungan per transaksi, unit test, dan koleksi Postman.
 
 ## Arsitektur Aplikasi
 
@@ -11,12 +11,12 @@ Browser (HTML + Bootstrap 5 + Thymeleaf)
 warkop-frontend (Port 8080)
   ├── Controller (@Controller)
   ├── Process (RestTemplate: GET, POST, PUT, DELETE)
-  └── Model (Menu, Pelanggan, Karyawan, PesananDineIn, PesananTakeaway, Status, ApiResponse)
+  └── Model (Menu, Pelanggan, Karyawan, PesananDineIn, PesananTakeaway, PesananDineInDetail, PesananTakeawayDetail, GabunganPesanan, Status, ApiResponse)
         │  REST API (JSON)
         ▼
 warkop-enterprise Backend (Port 8090)
   ├── Controller (@RestController)
-  ├── Service (Validasi relasi, nomor transaksi otomatis, hitung total harga)
+  ├── Service (Validasi relasi, nomor transaksi otomatis, hitung total harga, validasi & pengurangan stok, tanggal pesanan selalu hari ini, status pembayaran)
   ├── Repository (Spring Data JPA)
   └── Entity (@Entity, @ManyToOne, @JoinColumn)
         │  JDBC / Hibernate
@@ -24,17 +24,19 @@ warkop-enterprise Backend (Port 8090)
 MySQL Database (`db_warkop`)
 ```
 
-## Rancangan Data (ERD — 3 Master + 2 Transaksi)
+## Rancangan Data (ERD — 3 Master + 2 Transaksi + 2 Detail)
 
 ```mermaid
 erDiagram
     MENU ||--o{ PESANAN_DINE_IN : "dipesan di"
     PELANGGAN ||--o{ PESANAN_DINE_IN : "memesan"
     KARYAWAN ||--o{ PESANAN_DINE_IN : "melayani"
+    PESANAN_DINE_IN ||--o{ PESANAN_DINE_IN_DETAIL : "berisi"
 
     MENU ||--o{ PESANAN_TAKEAWAY : "dipesan di"
     PELANGGAN ||--o{ PESANAN_TAKEAWAY : "memesan"
     KARYAWAN ||--o{ PESANAN_TAKEAWAY : "melayani"
+    PESANAN_TAKEAWAY ||--o{ PESANAN_TAKEAWAY_DETAIL : "berisi"
 
     MENU {
         BIGINT id PK
@@ -71,6 +73,15 @@ erDiagram
         INT jumlah
         DOUBLE total_harga
         VARCHAR catatan
+        VARCHAR status_pembayaran
+    }
+
+    PESANAN_DINE_IN_DETAIL {
+        BIGINT id PK
+        BIGINT pesanan_dine_in_id FK
+        BIGINT menu_id FK
+        INT jumlah
+        DOUBLE subtotal
     }
 
     PESANAN_TAKEAWAY {
@@ -84,6 +95,15 @@ erDiagram
         INT jumlah
         DOUBLE total_harga
         VARCHAR catatan
+        VARCHAR status_pembayaran
+    }
+
+    PESANAN_TAKEAWAY_DETAIL {
+        BIGINT id PK
+        BIGINT pesanan_takeaway_id FK
+        BIGINT menu_id FK
+        INT jumlah
+        DOUBLE subtotal
     }
 ```
 
@@ -93,13 +113,14 @@ erDiagram
 - JDK 17 atau 21
 - Apache Maven
 - MySQL (XAMPP / Homebrew MySQL) aktif di `localhost:3306` (`user: root`, `password: 210802` — sesuai `src/main/resources/application.properties`)
+- (Opsional, Linux/WSL) skrip `start-app.sh` untuk menjalankan backend & frontend sekaligus — sesuaikan variabel `PROJECT_DIR` di dalamnya terlebih dahulu.
 
 ### 1. Jalankan Backend (Port `8090`)
 ```bash
 mvn clean test
 mvn spring-boot:run
 ```
-Database `db_warkop` dan 5 tabel (`menu`, `pelanggan`, `karyawan`, `pesanan_dine_in`, `pesanan_takeaway`) dibuat otomatis oleh Hibernate (`createDatabaseIfNotExist=true` & `ddl-auto=update`).
+Database `db_warkop` dan 7 tabel (`menu`, `pelanggan`, `karyawan`, `pesanan_dine_in`, `pesanan_takeaway`, `pesanan_dine_in_detail`, `pesanan_takeaway_detail`) dibuat otomatis oleh Hibernate (`createDatabaseIfNotExist=true` & `ddl-auto=update`). Tanggal setiap pesanan baru selalu hari ini (tanggal dari input diabaikan), stok menu berkurang otomatis saat pesanan disimpan dan kembali saat pesanan diubah/dihapus, dan status pembayaran baru selalu `BELUM_LUNAS`.
 
 ### 2. Jalankan Frontend (Port `8080`)
 Buka terminal baru:
@@ -111,6 +132,12 @@ mvn spring-boot:run
 Buka browser ke:
 - **Aplikasi Web:** **http://localhost:8080**
 - **Interactive Code Graph & 3D Isometric Visualizer:** **http://localhost:8080/arc/** (`#/flows/pesan-dinein/1`, `#/iso/stok-kurang/1`, `#/map`, `#/code`)
+
+Alur pemesanan di frontend:
+- Menu **Dine-In / Takeaway** pada bilah atas langsung membuka halaman **Buat Pesanan** (`/pesanan-dine-in/add`, `/pesanan-takeaway/add`).
+- Pelanggan cukup mengetik nama (pelanggan baru dibuat otomatis), karyawan dipilih dari dropdown nama, lalu klik kartu menu di panel samping untuk menambahkan menu ke daftar pesanan (`+` / `−` / `Hapus`), dengan perkiraan total yang ter-update langsung. Input angka rupiah memakai titik ribuan otomatis.
+- Saat tombol **Buat Pesanan** diklik, pesanan **belum disimpan** — muncul modal QRIS dengan hitung mundur 5 menit dan tiga tombol di bawahnya: **Berhasil** (pesanan disimpan lalu masuk ke daftar transaksi), **Ubah** (kembali ke form dengan data terakhir tetap utuh), **Batal** (form dikosongkan lagi). Jika timer habis, tombol Berhasil dinonaktifkan sampai pesanan diubah.
+- Daftar transaksi menampilkan **satu baris per transaksi** (baris-baris dengan pelanggan, karyawan, tanggal, dan konteks yang sama digabung memakai model `GabunganPesanan`), dengan menu tampil sebagai chip `Nama × jumlah`, jumlah dan total gabungan, status **Lunas / Belum Lunas**, serta tombol **QRIS** (buka modal pembayaran, termasuk untuk pesanan yang sudah lunas), **Struk**, **Detail**, **Ubah**, dan **Hapus**.
 
 ### 3. Muat Data Contoh Demo (`seed.sql`)
 Untuk mengisi database dengan data contoh siap presentasi (`8 Menu`, `5 Pelanggan`, `4 Karyawan`, `5 Pesanan Dine-In`, `5 Pesanan Takeaway`):
