@@ -29,6 +29,9 @@ public class Pelanggan {
     @Column(name = "tanggal_daftar")
     private LocalDate tanggalDaftar;
 
+    @Column(name = "tipe_pelanggan")
+    private String tipePelanggan;
+
     public Long getId() {
         return id;
     }
@@ -67,5 +70,13 @@ public class Pelanggan {
 
     public void setTanggalDaftar(LocalDate tanggalDaftar) {
         this.tanggalDaftar = tanggalDaftar;
+    }
+
+    public String getTipePelanggan() {
+        return tipePelanggan;
+    }
+
+    public void setTipePelanggan(String tipePelanggan) {
+        this.tipePelanggan = tipePelanggan;
     }
 }

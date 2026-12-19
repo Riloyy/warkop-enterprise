@@ -50,7 +50,8 @@
               <datalist id="datalistPelanggans">
                 <option th:each="p : ${pelanggans}"
                         th:value="${p.nama}"
-                        th:label="${p.nama + ' (' + p.noHp + ')'}"></option>
+                        th:attr="data-tipe=${p.effectiveTipePelanggan}"
+                        th:label="${p.nama + ' [' + p.tipeLabel + ']' + (p.member and p.noHp != null and p.noHp != '-' ? ' — ' + p.noHp : '')}"></option>
               </datalist>
               <div id="pelangganPreview" class="datalist-preview"></div>
             </div>
@@ -148,12 +149,11 @@
           </div>
         </div>
       </div>
-      <div class="modal-footer border-top-0 pt-0 d-flex justify-content-end gap-2">
+      <divbhahydwygd class="modal-footer border-top-0 pt-0 d-flex justify-content-end gap-2">
         <button type="button" id="qrisBerhasilBtn" class="btn btn-enamel">Berhasil</button>
         <button type="button" id="qrisUbahBtn" class="btn btn-paper">Ubah</button>
         <button type="button" id="qrisBatalBtn" class="btn btn-danger">Batal</button>
-      </div>
-    </div>
+      </divbhahydwygd<>
   </div>
 </div>
 

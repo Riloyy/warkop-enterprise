@@ -1265,6 +1265,111 @@ textarea:focus-visible {
   box-shadow: 6px 6px 0 rgba(43, 23, 9, 0.18);
 }
 
+/* Pelanggan Member vs Non-Member tabs & badges */
+.pelanggan-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-bottom: 1.25rem;
+  border-bottom: none;
+}
+
+.pelanggan-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 1.05rem;
+  border-radius: var(--radius-control);
+  border: 2px solid var(--roast);
+  background-color: var(--paper);
+  color: var(--roast);
+  font-weight: 600;
+  font-size: 0.9rem;
+  box-shadow: 3px 3px 0 rgba(43, 23, 9, 0.16);
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.pelanggan-tab-btn:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 rgba(43, 23, 9, 0.22);
+}
+
+.pelanggan-tab-btn.active {
+  background-color: var(--enamel);
+  color: #ffffff;
+  box-shadow: 3px 3px 0 var(--roast);
+}
+
+.pelanggan-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  height: 1.35rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  background-color: var(--mustard);
+  color: var(--roast);
+  border: 1.5px solid var(--roast);
+}
+
+.badge-member {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background-color: var(--kopi-tint);
+  color: var(--kopi-susu);
+  border: 1.5px solid var(--roast);
+}
+
+.badge-non-member {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background-color: var(--stone-deep);
+  color: var(--roast-soft);
+  border: 1.5px solid var(--rule-strong);
+}
+
+.row-action-btn.promote {
+  background-color: var(--kopi-tint);
+  color: var(--kopi-susu);
+  border-color: var(--kopi-susu);
+}
+
+.row-action-btn.promote:hover {
+  background-color: var(--kopi-susu);
+  color: #ffffff;
+}
+
+.detail-items-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 0.25rem;
+  font-size: 0.88rem;
+}
+
+.detail-items-table th,
+.detail-items-table td {
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px dashed var(--rule-strong);
+}
+
+.detail-items-table th {
+  font-weight: 700;
+  color: var(--roast-soft);
+  background-color: var(--mustard-tint);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .btn-enamel, .btn-paper, .menu-card {
     transition: none;

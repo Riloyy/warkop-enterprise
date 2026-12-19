@@ -4,6 +4,7 @@ import com.warkop.entity.Karyawan;
 import com.warkop.entity.Menu;
 import com.warkop.entity.Pelanggan;
 import com.warkop.entity.PesananTakeaway;
+import com.warkop.entity.PesananTakeawayDetail;
 import com.warkop.repository.KaryawanRepository;
 import com.warkop.repository.MenuRepository;
 import com.warkop.repository.PelangganRepository;
@@ -16,6 +17,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -151,5 +153,39 @@ class PesananTakeawayServiceTest {
         assertEquals(23, menu.getStok());
         verify(menuRepository).save(menu);
         verify(pesananTakeawayRepository).deleteById(11L);
+    }
+
+    @Test
+    void saveMultiMenuShouldCalculateTotalReduceAllStocksAndRespectLunas() throws ServiceException {
+        Menu menu2 = new Menu();
+        menu2.setId(4L);
+        menu2.setNama("Es Teh Manis");
+        menu2.setHarga(6000.0);
+        menu2.setStok(15);
+
+        when(pelangganRepository.findById(1L)).thenReturn(Optional.of(pelanggan));
+        when(karyawanRepository.findById(2L)).thenReturn(Optional.of(karyawan));
+        when(menuRepository.findById(3L)).thenReturn(Optional.of(menu));
+        when(menuRepository.findById(4L)).thenReturn(Optional.of(menu2));
+
+        PesananTakeaway req = new PesananTakeaway();
+        req.setPelanggan(pelanggan);
+        req.setKaryawan(karyawan);
+        req.setMetodeAmbil("Ambil Sendiri");
+        req.setStatusPembayaran("LUNAS");
+        req.setDetails(List.of(
+                new PesananTakeawayDetail(null, menu, 2, 0.0),
+                new PesananTakeawayDetail(null, menu2, 4, 0.0)
+        ));
+
+        service.savePesananTakeaway(req);
+
+        assertEquals(2, req.getDetails().size());
+        assertEquals(6, req.getJumlah());
+        assertEquals(54000.0, req.getTotalHarga());
+        assertEquals("LUNAS", req.getStatusPembayaran());
+        assertEquals(18, menu.getStok());
+        assertEquals(11, menu2.getStok());
+        verify(pesananTakeawayRepository).save(req);
     }
 }

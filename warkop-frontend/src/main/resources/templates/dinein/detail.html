@@ -18,7 +18,7 @@
               th:attr="data-order-id=${pesanan.id},
                        data-order-number=${pesanan.nomorPesanan},
                        data-customer-name=${pesanan.pelanggan != null ? pesanan.pelanggan.nama : '-'},
-                       data-menu-label=${(pesanan.menu != null ? pesanan.menu.nama : '-') + ' x ' + pesanan.jumlah},
+                       data-menu-label=${pesanan.menuLabel},
                        data-amount=${pesanan.totalHarga},
                        data-order-type='Dine-In',
                        data-pay-status=${pesanan.statusPembayaran != null ? pesanan.statusPembayaran : 'BELUM_LUNAS'},
@@ -52,16 +52,44 @@
         <div class="detail-row-val" th:text="${pesanan.nomorMeja}">Meja 01</div>
 
         <div class="detail-row-key">Pelanggan</div>
-        <div class="detail-row-val fw-semibold" th:text="${pesanan.pelanggan != null ? pesanan.pelanggan.nama + ' (' + pesanan.pelanggan.noHp + ')' : '-'}">-</div>
+        <div class="detail-row-val fw-semibold">
+          <span th:text="${pesanan.pelanggan != null ? pesanan.pelanggan.nama : '-'}">-</span>
+          <span th:if="${pesanan.pelanggan != null and pesanan.pelanggan.member}" class="badge-member ms-1">Member</span>
+          <span th:if="${pesanan.pelanggan != null and !pesanan.pelanggan.member}" class="badge-non-member ms-1">Non-Member</span>
+          <span th:if="${pesanan.pelanggan != null and pesanan.pelanggan.noHp != null and pesanan.pelanggan.noHp != '-'}"
+                class="text-muted small mono ms-1" th:text="'(' + ${pesanan.pelanggan.noHp} + ')'"></span>
+        </div>
 
         <div class="detail-row-key">Karyawan / Kasir</div>
         <div class="detail-row-val" th:text="${pesanan.karyawan != null ? pesanan.karyawan.nama + ' — ' + pesanan.karyawan.jabatan : '-'}">-</div>
 
-        <div class="detail-row-key">Menu Dipesan</div>
-        <div class="detail-row-val fw-semibold" th:text="${pesanan.menu != null ? pesanan.menu.nama + ' (Rp ' + #numbers.formatDecimal(pesanan.menu.harga, 0, 'POINT', 0, 'COMMA') + ')' : '-'}">-</div>
+        <div class="detail-row-key">Rincian Menu</div>
+        <div class="detail-row-val">
+          <table class="detail-items-table" th:if="${pesanan.details != null and !#lists.isEmpty(pesanan.details)}">
+            <thead>
+              <tr>
+                <th>Menu</th>
+                <th class="text-end">Harga</th>
+                <th class="text-end">Qty</th>
+                <th class="text-end">Subtotal</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:each="d : ${pesanan.details}">
+                <td class="fw-semibold" th:text="${d.menu != null ? d.menu.nama : '-'}">Kopi</td>
+                <td class="text-end num" th:text="${d.menu != null ? 'Rp ' + #numbers.formatDecimal(d.menu.harga, 0, 'POINT', 0, 'COMMA') : '-'}">Rp 0</td>
+                <td class="text-end num" th:text="${d.jumlah}">1</td>
+                <td class="text-end num fw-semibold" th:text="'Rp ' + ${#numbers.formatDecimal(d.subtotal, 0, 'POINT', 0, 'COMMA')}">Rp 0</td>
+              </tr>
+            </tbody>
+          </table>
+          <span th:if="${pesanan.details == null or #lists.isEmpty(pesanan.details)}"
+                class="fw-semibold"
+                th:text="${pesanan.menu != null ? pesanan.menu.nama + ' × ' + pesanan.jumlah + ' (Rp ' + #numbers.formatDecimal(pesanan.menu.harga, 0, 'POINT', 0, 'COMMA') + ')' : '-'}">-</span>
+        </div>
 
-        <div class="detail-row-key">Jumlah Porsi</div>
-        <div class="detail-row-val num" th:text="${pesanan.jumlah} + ' porsi'">2 porsi</div>
+        <div class="detail-row-key">Total Porsi</div>
+        <div class="detail-row-val num" th:text="${pesanan.jumlahTotal} + ' porsi'">2 porsi</div>
 
         <div class="detail-row-key">Total Harga</div>
         <div class="detail-row-val num display-font fs-4 fw-bold" style="color: var(--enamel);" th:text="'Rp ' + ${#numbers.formatDecimal(pesanan.totalHarga, 0, 'POINT', 0, 'COMMA')}">Rp 10.000</div>

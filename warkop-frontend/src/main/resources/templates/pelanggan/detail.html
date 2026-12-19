@@ -8,11 +8,12 @@
   <div class="page-header-inner">
     <div>
       <h1 class="page-title" th:text="${pelanggan.nama}">Budi</h1>
-      <p class="page-subtitle">Rincian profil pelanggan terdaftar</p>
+      <p class="page-subtitle" th:text="${pelanggan.member} ? 'Rincian profil pelanggan Member terdaftar' : 'Pelanggan Non-Member (tercatat otomatis saat memesan)'">Rincian profil pelanggan</p>
     </div>
-    <div class="d-flex gap-2">
-      <a th:href="@{/pelanggan/update(id=${pelanggan.id})}" class="btn btn-enamel">Ubah Pelanggan</a>
-      <a th:href="@{/pelanggan/}" class="btn btn-paper">Kembali ke daftar</a>
+    <div class="d-flex flex-wrap gap-2">
+      <a th:if="${!pelanggan.member}" th:href="@{/pelanggan/update(id=${pelanggan.id}, promote=true)}" class="btn btn-enamel">Jadikan Member</a>
+      <a th:href="@{/pelanggan/update(id=${pelanggan.id})}" th:class="${pelanggan.member} ? 'btn btn-enamel' : 'btn btn-paper'">Ubah Pelanggan</a>
+      <a th:href="@{/pelanggan/(tab=${pelanggan.member} ? 'member' : 'non-member')}" class="btn btn-paper">Kembali ke daftar</a>
     </div>
   </div>
 </section>
@@ -21,6 +22,8 @@
   <div class="ledger-panel detail-sheet">
     <div class="ledger-panel-header">
       <h2 class="ledger-panel-title">Informasi Pelanggan</h2>
+      <span th:if="${pelanggan.member}" class="badge-member">Member</span>
+      <span th:if="${!pelanggan.member}" class="badge-non-member">Non-Member</span>
     </div>
     <div class="ledger-panel-body pt-1">
       <div class="detail-rows">
@@ -29,6 +32,12 @@
 
         <div class="detail-row-key">Nama Lengkap</div>
         <div class="detail-row-val fw-semibold" th:text="${pelanggan.nama}">Budi</div>
+
+        <div class="detail-row-key">Status Keanggotaan</div>
+        <div class="detail-row-val">
+          <span th:if="${pelanggan.member}" class="badge-member">Member Terdaftar</span>
+          <span th:if="${!pelanggan.member}" class="badge-non-member">Non-Member (Pemesan Langsung)</span>
+        </div>
 
         <div class="detail-row-key">Nomor HP</div>
         <div class="detail-row-val mono" th:text="${pelanggan.noHp}">08123456789</div>

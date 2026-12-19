@@ -1,8 +1,11 @@
 package com.warkop.frontend.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 
 public class PesananDineIn {
     private Long id;
@@ -19,6 +22,7 @@ public class PesananDineIn {
     private Double totalHarga;
     private String catatan;
     private String statusPembayaran = "BELUM_LUNAS";
+    private List<PesananDineInDetail> details = new ArrayList<>();
 
     public Long getId() {
         return id;
@@ -106,5 +110,47 @@ public class PesananDineIn {
 
     public void setStatusPembayaran(String statusPembayaran) {
         this.statusPembayaran = statusPembayaran;
+    }
+
+    public List<PesananDineInDetail> getDetails() {
+        return details;
+    }
+
+    public void setDetails(List<PesananDineInDetail> details) {
+        this.details = details != null ? details : new ArrayList<>();
+    }
+
+    @JsonIgnore
+    public List<String> getMenuItems() {
+        List<String> items = new ArrayList<>();
+        if (details != null && !details.isEmpty()) {
+            for (PesananDineInDetail d : details) {
+                if (d.getMenu() != null && d.getMenu().getNama() != null) {
+                    int qty = d.getJumlah() != null ? d.getJumlah() : 1;
+                    items.add(d.getMenu().getNama() + " × " + qty);
+                }
+            }
+        }
+        if (items.isEmpty() && menu != null && menu.getNama() != null) {
+            int qty = jumlah != null ? jumlah : 1;
+            items.add(menu.getNama() + " × " + qty);
+        }
+        return items;
+    }
+
+    @JsonIgnore
+    public String getMenuLabel() {
+        List<String> items = getMenuItems();
+        return items.isEmpty() ? "-" : String.join(", ", items);
+    }
+
+    @JsonIgnore
+    public int getJumlahTotal() {
+        if (details != null && !details.isEmpty()) {
+            return details.stream()
+                    .mapToInt(d -> d.getJumlah() != null ? d.getJumlah() : 0)
+                    .sum();
+        }
+        return jumlah != null ? jumlah : 0;
     }
 }

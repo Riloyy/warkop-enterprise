@@ -1,9 +1,9 @@
 package com.warkop.frontend.controller;
 
 import com.warkop.frontend.exception.ServiceException;
-import com.warkop.frontend.model.GabunganPesanan;
 import com.warkop.frontend.model.Menu;
 import com.warkop.frontend.model.PesananTakeaway;
+import com.warkop.frontend.model.PesananTakeawayDetail;
 import com.warkop.frontend.model.Status;
 import com.warkop.frontend.process.KaryawanProcess;
 import com.warkop.frontend.process.MenuProcess;
@@ -20,14 +20,16 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 
 @Controller
 @RequestMapping("/pesanan-takeaway")
 public class PesananTakeawayController {
 
-    private static final String STATUS_BELUM_LUNAS = "BELUM_LUNAS";
+    private static final String STATUS_LUNAS = "LUNAS";
 
     @Autowired
     private PesananTakeawayProcess pesananTakeawayProcess;
@@ -43,73 +45,28 @@ public class PesananTakeawayController {
 
     @GetMapping({"", "/"})
     public String getAllPesananTakeaway(Model model,
-                                     @RequestParam(required = false) Long openQrisId) {
+                                        @RequestParam(required = false) Long openQrisId) {
         model.addAttribute("activePage", "takeaway");
         try {
             List<PesananTakeaway> raw = pesananTakeawayProcess.getAllPesananTakeaway();
-            // Gabungkan baris yang memiliki pelanggan, karyawan, tanggal, dan context sama
-            List<GabunganPesanan> gabung = gabungBarisTakeaway(raw);
-            model.addAttribute("pesanansGabungan", gabung);
-            // Jika ada openQrisId, ambil detail pesanan untuk trigger modal
+            List<PesananTakeaway> sorted = new ArrayList<>(raw);
+            sorted.sort(Comparator.comparing(PesananTakeaway::getId, Comparator.nullsLast(Comparator.reverseOrder())));
+            model.addAttribute("pesanans", sorted);
             if (openQrisId != null) {
                 PesananTakeaway detail = pesananTakeawayProcess.getPesananTakeawayById(openQrisId);
                 model.addAttribute("openQrisPesanan", detail);
             }
         } catch (ServiceException se) {
-            model.addAttribute("pesanansGabungan", Collections.emptyList());
+            model.addAttribute("pesanans", Collections.emptyList());
             model.addAttribute("backendError", se.getMessage());
         } catch (RuntimeException re) {
-            model.addAttribute("pesanansGabungan", Collections.emptyList());
+            model.addAttribute("pesanans", Collections.emptyList());
             model.addAttribute("backendError", "Error saat memproses data: " + re.getMessage());
         } catch (Exception e) {
-            model.addAttribute("pesanansGabungan", Collections.emptyList());
+            model.addAttribute("pesanans", Collections.emptyList());
             model.addAttribute("backendError", "Tidak dapat memuat data pesanan takeaway dari server backend.");
         }
         return "takeaway/showAll";
-    }
-
-    /**
-     * Menggabungkan daftar PesananTakeaway berdasarkan kunci:
-     * pelanggan.id | karyawan.id | tanggalPesanan | metodeAmbil.
-     * Setiap grup menjadi satu GabunganPesanan.
-     */
-    private List<GabunganPesanan> gabungBarisTakeaway(List<PesananTakeaway> raw) {
-        if (raw == null || raw.isEmpty()) return Collections.emptyList();
-        java.util.Map<String, GabunganPesanan> map = new java.util.LinkedHashMap<>();
-        for (PesananTakeaway p : raw) {
-            // kunci gabungan: pelanggan + karyawan + tanggal + metode
-            String key = (p.getPelanggan() != null ? p.getPelanggan().getId() : "-") + "|"
-                    + (p.getKaryawan() != null ? p.getKaryawan().getId() : "-") + "|"
-                    + p.getTanggalPesanan() + "|"
-                    + (p.getMetodeAmbil() != null ? p.getMetodeAmbil() : "ambil");
-            int qty = p.getJumlah() != null ? p.getJumlah() : 1;
-            String menuName = p.getMenu() != null ? p.getMenu().getNama() : null;
-            GabunganPesanan g = map.get(key);
-            if (g == null) {
-                GabunganPesanan gbaru = new GabunganPesanan();
-                gbaru.setId(p.getId());
-                gbaru.setNomorPesanan(p.getNomorPesanan());
-                gbaru.setTanggalPesanan(p.getTanggalPesanan());
-                gbaru.setPelangganNama(p.getPelanggan() != null ? p.getPelanggan().getNama() : "-");
-                gbaru.setKaryawanNama(p.getKaryawan() != null ? p.getKaryawan().getNama() : "-");
-                gbaru.setContextValue(p.getMetodeAmbil() != null ? p.getMetodeAmbil() : "-");
-                gbaru.addMenu(menuName, qty);
-                gbaru.setJumlahTotal(qty);
-                gbaru.setTotalHargaTotal(p.getTotalHarga() != null ? p.getTotalHarga() : 0.0);
-                gbaru.setStatusPembayaran(p.getStatusPembayaran() != null ? p.getStatusPembayaran() : "BELUM_LUNAS");
-                map.put(key, gbaru);
-            } else {
-                // gabungkan menu, jumlah, total
-                g.addMenu(menuName, qty);
-                g.setJumlahTotal(g.getJumlahTotal() + qty);
-                g.setTotalHargaTotal(g.getTotalHargaTotal() + (p.getTotalHarga() != null ? p.getTotalHarga() : 0.0));
-                // status: jika ada LUNAS, tampil LUNAS
-                if ("LUNAS".equals(p.getStatusPembayaran())) {
-                    g.setStatusPembayaran("LUNAS");
-                }
-            }
-        }
-        return new java.util.ArrayList<>(map.values());
     }
 
     @GetMapping("/add")
@@ -135,10 +92,9 @@ public class PesananTakeawayController {
     public String addPesananTakeaway(@ModelAttribute PesananTakeaway pesanan,
                                      @RequestParam(required = false) String pelangganNama,
                                      @RequestParam(required = false) String cartItems,
-                                     RedirectAttributes redirectAttributes,
-                                     @RequestParam(required = false, defaultValue = "1") int jumlah) {
+                                     RedirectAttributes redirectAttributes) {
         try {
-            // Pelanggan: ketik nama saja; yang belum ada dibuat otomatis ke daftar pelanggan.
+            // Pelanggan: ketik nama saja; yang belum ada dibuat otomatis sebagai NON_MEMBER.
             if (pelangganNama != null && !pelangganNama.isBlank()) {
                 pesanan.getPelanggan().setId(
                         PesananFormHelper.resolveOrCreatePelangganId(pelangganProcess, pelangganNama));
@@ -146,35 +102,39 @@ public class PesananTakeawayController {
             // Tanggal selalu hari ini.
             pesanan.setTanggalPesanan(LocalDate.now());
 
-            java.util.List<PesananFormHelper.CartItem> items = PesananFormHelper.parseCartItems(cartItems);
+            List<PesananFormHelper.CartItem> items = PesananFormHelper.parseCartItems(cartItems);
             if (items.isEmpty() && pesanan.getMenu() != null && pesanan.getMenu().getId() != null
                     && pesanan.getJumlah() != null && pesanan.getJumlah() > 0) {
-                PesananFormHelper.CartItem single = new PesananFormHelper.CartItem();
-                single.setMenuId(pesanan.getMenu().getId());
-                single.setJumlah(pesanan.getJumlah());
-                items = java.util.List.of(single);
+                items = List.of(new PesananFormHelper.CartItem(pesanan.getMenu().getId(), pesanan.getJumlah()));
             }
             if (items.isEmpty()) {
                 throw new ServiceException("Pilih minimal 1 menu terlebih dahulu dengan mengeklik kartu menu di panel samping");
             }
 
-            // Buat SATU pesanan gabungan (model backend: 1 pesanan = 1 menu referensi).
-            PesananTakeaway gabungan = new PesananTakeaway();
-            gabungan.setPelanggan(pesanan.getPelanggan());
-            gabungan.setKaryawan(pesanan.getKaryawan());
-            gabungan.setMetodeAmbil(pesanan.getMetodeAmbil());
-            gabungan.setCatatan(pesanan.getCatatan());
-            gabungan.setTanggalPesanan(LocalDate.now());
-            gabungan.setStatusPembayaran(STATUS_BELUM_LUNAS);
-            PesananFormHelper.CartItem first = items.get(0);
-            Menu menu = new Menu();
-            menu.setId(first.getMenuId());
-            gabungan.setMenu(menu);
-            gabungan.setJumlah(jumlah > 0 ? jumlah : first.getJumlah());
+            PesananTakeaway baru = new PesananTakeaway();
+            baru.setPelanggan(pesanan.getPelanggan());
+            baru.setKaryawan(pesanan.getKaryawan());
+            baru.setMetodeAmbil(pesanan.getMetodeAmbil());
+            baru.setCatatan(pesanan.getCatatan());
+            baru.setTanggalPesanan(LocalDate.now());
+            // Konfirmasi "Berhasil" pada modal QRIS langsung mencatat status pembayaran LUNAS.
+            baru.setStatusPembayaran(STATUS_LUNAS);
 
-            pesananTakeawayProcess.savePesananTakeaway(gabungan);
+            List<PesananTakeawayDetail> details = new ArrayList<>();
+            int totalQty = 0;
+            for (PesananFormHelper.CartItem item : items) {
+                Menu m = new Menu();
+                m.setId(item.getMenuId());
+                details.add(new PesananTakeawayDetail(m, item.getJumlah(), 0.0));
+                totalQty += item.getJumlah();
+            }
+            baru.setDetails(details);
+            baru.setMenu(details.get(0).getMenu());
+            baru.setJumlah(totalQty);
+
+            pesananTakeawayProcess.savePesananTakeaway(baru);
             redirectAttributes.addFlashAttribute("toastMessage",
-                    "Pesanan Takeaway berhasil dibuat untuk hari ini");
+                    "Pesanan Takeaway berhasil dicatat (" + items.size() + " jenis menu, status Lunas)");
             redirectAttributes.addFlashAttribute("toastType", "success");
         } catch (ServiceException se) {
             redirectAttributes.addFlashAttribute("toastMessage", "Gagal menyimpan pesanan: " + se.getMessage());
@@ -238,6 +198,7 @@ public class PesananTakeawayController {
             PesananTakeaway pesanan = pesananTakeawayProcess.getPesananTakeawayById(id);
             model.addAttribute("pesanan", pesanan);
             model.addAttribute("pelangganNama", pesanan.getPelanggan() != null ? pesanan.getPelanggan().getNama() : "");
+            model.addAttribute("initialCartItemsJson", PesananFormHelper.toInitialCartJson(pesanan));
             loadMasterOptions(model);
             return "takeaway/edit";
         } catch (ServiceException se) {
@@ -254,11 +215,26 @@ public class PesananTakeawayController {
     @PostMapping("/update")
     public String updatePesananTakeaway(@ModelAttribute PesananTakeaway pesanan,
                                         @RequestParam(required = false) String pelangganNama,
+                                        @RequestParam(required = false) String cartItems,
                                         RedirectAttributes redirectAttributes) {
         try {
             if (pelangganNama != null && !pelangganNama.isBlank()) {
                 pesanan.getPelanggan().setId(
                         PesananFormHelper.resolveOrCreatePelangganId(pelangganProcess, pelangganNama));
+            }
+            List<PesananFormHelper.CartItem> items = PesananFormHelper.parseCartItems(cartItems);
+            if (!items.isEmpty()) {
+                List<PesananTakeawayDetail> details = new ArrayList<>();
+                int totalQty = 0;
+                for (PesananFormHelper.CartItem item : items) {
+                    Menu m = new Menu();
+                    m.setId(item.getMenuId());
+                    details.add(new PesananTakeawayDetail(m, item.getJumlah(), 0.0));
+                    totalQty += item.getJumlah();
+                }
+                pesanan.setDetails(details);
+                pesanan.setMenu(details.get(0).getMenu());
+                pesanan.setJumlah(totalQty);
             }
             Status status = pesananTakeawayProcess.updatePesananTakeaway(pesanan);
             redirectAttributes.addFlashAttribute("toastMessage",

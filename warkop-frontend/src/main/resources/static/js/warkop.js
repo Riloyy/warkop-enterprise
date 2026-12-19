@@ -14,10 +14,13 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!button) return;
       const itemId = button.getAttribute('data-item-id');
       const itemLabel = button.getAttribute('data-item-label');
+      const activeTab = button.getAttribute('data-active-tab');
       const idInput = modalDelete.querySelector('#deleteItemId');
       const labelInput = modalDelete.querySelector('#deleteItemLabel');
+      const tabInput = modalDelete.querySelector('#deleteActiveTab');
       if (idInput) idInput.value = itemId || '';
       if (labelInput) labelInput.value = itemLabel || '';
+      if (tabInput && activeTab) tabInput.value = activeTab;
     });
   }
 
@@ -132,6 +135,34 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   if (hasCart) {
+    // Pre-populate cart jika form edit menyediakan initial cartItems JSON
+    const initialJson = (cartItemsInput.value || '').trim();
+    if (initialJson && initialJson !== '[]') {
+      try {
+        const parsed = JSON.parse(initialJson);
+        if (Array.isArray(parsed)) {
+          parsed.forEach((entry) => {
+            const idStr = String(entry.menuId || '');
+            const qty = parseInt(entry.jumlah || '0', 10);
+            if (!idStr || qty <= 0) return;
+            const card = document.querySelector(`#menuCards .menu-card[data-menu-id="${idStr}"]`);
+            if (card) {
+              const nama = card.getAttribute('data-menu-nama') || 'Menu';
+              const harga = Number(card.getAttribute('data-menu-harga')) || 0;
+              const stok = parseInt(card.getAttribute('data-menu-stok') || '', 10);
+              // Di halaman edit, stok efektif mencakup porsi yang sudah dipesan sebelumnya
+              const effectiveStok = Number.isNaN(stok) ? null : stok + qty;
+              card.setAttribute('data-menu-stok', effectiveStok !== null ? String(effectiveStok) : '');
+              card.disabled = false;
+              cart.set(idStr, { id: idStr, nama, harga, stok: effectiveStok, jumlah: qty });
+            }
+          });
+        }
+      } catch (e) {
+        // abaikan jika JSON awal tidak valid
+      }
+    }
+
     document.querySelectorAll('#menuCards .menu-card').forEach((card) => {
       card.addEventListener('click', () => {
         addToCart(
@@ -160,7 +191,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
 
-    // --- Konfirmasi QRIS (timer 5 menit) sebelum pesanan disimpan ---
+    // --- Konfirmasi QRIS (timer 5 menit) sebelum pesanan baru disimpan ---
     const form = document.getElementById('pesananForm');
     const confirmModalEl = document.getElementById('modalQrisKonfirmasi');
     let confirmed = false;
@@ -218,13 +249,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (form) {
       form.addEventListener('submit', (event) => {
-        if (confirmed) return;
-        event.preventDefault();
         if (cart.size === 0) {
+          event.preventDefault();
           alert('Pilih minimal 1 menu terlebih dahulu dengan mengeklik kartu menu di panel samping.');
           document.getElementById('menuCards')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
           return;
         }
+        if (!confirmModalEl || confirmed) return;
+        event.preventDefault();
         openQrisConfirm();
       });
     }
@@ -270,10 +302,17 @@ document.addEventListener('DOMContentLoaded', () => {
           preview.textContent = '';
         } else {
           const list = document.getElementById(pelangganInput.getAttribute('list') || '');
-          const known = list ? Array.from(list.options).some((o) => o.value.trim().toLowerCase() === nama.toLowerCase()) : false;
-          preview.textContent = known
-            ? 'Pelanggan terdaftar: ' + nama
-            : 'Pelanggan baru: "' + nama + '"';
+          const matchedOpt = list
+            ? Array.from(list.options).find((o) => o.value.trim().toLowerCase() === nama.toLowerCase())
+            : null;
+          if (matchedOpt) {
+            const tipe = (matchedOpt.getAttribute('data-tipe') || 'MEMBER').toUpperCase();
+            preview.textContent = tipe === 'MEMBER'
+              ? 'Member terdaftar: ' + nama
+              : 'Pelanggan non-member: ' + nama;
+          } else {
+            preview.textContent = 'Pelanggan baru (Non-Member): "' + nama + '"';
+          }
           preview.classList.remove('text-danger');
         }
       }

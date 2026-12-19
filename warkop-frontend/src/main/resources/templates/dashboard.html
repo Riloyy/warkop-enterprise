@@ -50,7 +50,7 @@
     <a th:href="@{/pelanggan/}" class="master-strip-cell">
       <span class="strip-name">Pelanggan</span>
       <span class="strip-count" th:text="${totalPelanggan}">0</span>
-      <span class="strip-meta">Data master</span>
+      <span class="strip-meta" th:text="${totalPelangganMember + ' Member · ' + totalPelangganNonMember + ' Non-Member'}">0 Member · 0 Non-Member</span>
     </a>
     <a th:href="@{/karyawan/}" class="master-strip-cell">
       <span class="strip-name">Karyawan</span>

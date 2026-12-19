@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html lang="id" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Tambah Pelanggan')}"></head>
+<head th:replace="~{fragments/layout :: head('Tambah Pelanggan Member')}"></head>
 <body>
 <header th:replace="~{fragments/layout :: navbar(${activePage})}"></header>
 
 <section class="page-header-band">
   <div class="page-header-inner">
     <div>
-      <h1 class="page-title">Tambah Pelanggan Baru</h1>
-      <p class="page-subtitle">Masukkan identitas dan kontak pelanggan</p>
+      <h1 class="page-title">Tambah Pelanggan Member</h1>
+      <p class="page-subtitle">Daftarkan pelanggan baru sebagai Member tetap Warkop Nusantara</p>
     </div>
     <a th:href="@{/pelanggan/}" class="btn btn-paper">Kembali ke daftar</a>
   </div>
@@ -18,10 +18,12 @@
   <div class="form-split">
     <div class="ledger-panel">
       <div class="ledger-panel-header">
-        <h2 class="ledger-panel-title">Formulir Pelanggan</h2>
+        <h2 class="ledger-panel-title">Formulir Pendaftaran Member</h2>
+        <span class="badge-member">Status: Member</span>
       </div>
       <div class="ledger-panel-body">
         <form th:action="@{/pelanggan/add}" method="post" th:object="${pelanggan}">
+          <input type="hidden" th:field="*{tipePelanggan}" value="MEMBER" />
           <div class="row g-3">
             <div class="col-md-6">
               <label for="nama" class="form-label">Nama Lengkap</label>
@@ -41,7 +43,7 @@
             </div>
           </div>
           <div class="d-flex gap-2 mt-4">
-            <button type="submit" class="btn btn-enamel">Simpan Pelanggan</button>
+            <button type="submit" class="btn btn-enamel">Daftarkan Member</button>
             <a th:href="@{/pelanggan/}" class="btn btn-paper">Batal</a>
           </div>
         </form>
@@ -49,11 +51,11 @@
     </div>
 
     <aside class="guide-panel">
-      <h3 class="ledger-panel-title">Ketentuan pengisian</h3>
+      <h3 class="ledger-panel-title">Ketentuan pendaftaran Member</h3>
       <ul class="guide-list">
-        <li>Nama lengkap dan nomor HP wajib diisi.</li>
-        <li>Tanggal daftar otomatis terisi hari ini dan dapat disesuaikan bila perlu.</li>
-        <li>Data pelanggan akan langsung muncul di pencarian transaksi Dine-In dan Takeaway.</li>
+        <li>Pelanggan yang ditambahkan lewat halaman ini otomatis terdaftar pada tab <strong>Pelanggan Member</strong>.</li>
+        <li>Nama lengkap dan nomor HP aktif wajib diisi.</li>
+        <li>Pelanggan baru yang hanya diketik namanya saat membuat pesanan akan tercatat terpisah di tab <strong>Non-Member</strong> dan dapat dijadikan Member kapan saja.</li>
       </ul>
     </aside>
   </div>

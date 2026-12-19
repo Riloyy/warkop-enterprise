@@ -19,10 +19,10 @@
 
   <div class="ledger-panel">
     <div class="ledger-panel-header">
-      <h2 class="ledger-panel-title">Daftar Transaksi Dine-In (<span th:text="${#lists.size(pesanansGabungan)}">0</span>)</h2>
+      <h2 class="ledger-panel-title">Daftar Transaksi Dine-In (<span th:text="${#lists.size(pesanans)}">0</span>)</h2>
     </div>
 
-    <div class="table-responsive" th:if="${!#lists.isEmpty(pesanansGabungan)}">
+    <div class="table-responsive" th:if="${!#lists.isEmpty(pesanans)}">
       <table class="table table-ledger">
         <thead>
           <tr>
@@ -39,18 +39,21 @@
           </tr>
         </thead>
         <tbody>
-          <tr th:each="g : ${pesanansGabungan}">
-            <td class="mono fw-semibold text-nowrap" th:text="${g.nomorPesanan}">DI-18122026-1001</td>
-            <td class="num text-nowrap" th:text="${g.tanggalPesanan}">2026-12-18</td>
-            <td class="text-nowrap"><span class="tag-enamel" th:text="${g.contextValue}">Meja 01</span></td>
-            <td th:text="${g.pelangganNama}">Budi</td>
-            <td class="menu-cell"><span class="menu-chip" th:each="mi : ${g.menuItems}" th:text="${mi}">Kopi x 2</span></td>
-            <td th:text="${g.karyawanNama}">Andi</td>
-            <td class="text-end num" th:text="${g.jumlahTotal}">3</td>
-            <td class="text-end num fw-semibold text-nowrap" th:text="'Rp ' + ${#numbers.formatDecimal(g.totalHargaTotal, 0, 'POINT', 0, 'COMMA')}">Rp 30.000</td>
+          <tr th:each="p : ${pesanans}">
+            <td class="mono fw-semibold text-nowrap" th:text="${p.nomorPesanan}">DI-18122026-1001</td>
+            <td class="num text-nowrap" th:text="${p.tanggalPesanan}">2026-12-18</td>
+            <td class="text-nowrap"><span class="tag-enamel" th:text="${p.nomorMeja}">Meja 01</span></td>
+            <td>
+              <span th:text="${p.pelanggan != null ? p.pelanggan.nama : '-'}">Budi</span>
+              <span th:if="${p.pelanggan != null and p.pelanggan.member}" class="badge-member ms-1">Member</span>
+            </td>
+            <td class="menu-cell"><span class="menu-chip" th:each="mi : ${p.menuItems}" th:text="${mi}">Kopi × 2</span></td>
+            <td th:text="${p.karyawan != null ? p.karyawan.nama : '-'}">Andi</td>
+            <td class="text-end num" th:text="${p.jumlahTotal}">3</td>
+            <td class="text-end num fw-semibold text-nowrap" th:text="'Rp ' + ${#numbers.formatDecimal(p.totalHarga, 0, 'POINT', 0, 'COMMA')}">Rp 30.000</td>
             <td class="text-nowrap">
-              <span th:if="${g.statusPembayaran == 'LUNAS'}" class="qris-status-pill paid">Lunas</span>
-              <span th:if="${g.statusPembayaran != 'LUNAS'}" class="qris-status-pill waiting">Belum Lunas</span>
+              <span th:if="${p.statusPembayaran == 'LUNAS'}" class="qris-status-pill paid">Lunas</span>
+              <span th:if="${p.statusPembayaran != 'LUNAS'}" class="qris-status-pill waiting">Belum Lunas</span>
             </td>
             <td class="text-end text-nowrap">
               <div class="row-actions">
@@ -58,26 +61,26 @@
                         class="row-action-btn qris"
                         data-bs-toggle="modal"
                         data-bs-target="#modalQris"
-                        th:attr="data-order-id=${g.id},
-                                 data-order-number=${g.nomorPesanan},
-                                 data-customer-name=${g.pelangganNama},
-                                 data-menu-label=${g.getQrisMenuLabel()},
-                                 data-amount=${g.totalHargaTotal},
+                        th:attr="data-order-id=${p.id},
+                                 data-order-number=${p.nomorPesanan},
+                                 data-customer-name=${p.pelanggan != null ? p.pelanggan.nama : '-'},
+                                 data-menu-label=${p.menuLabel},
+                                 data-amount=${p.totalHarga},
                                  data-order-type='Dine-In',
-                                 data-pay-status=${g.statusPembayaran != null ? g.statusPembayaran : 'BELUM_LUNAS'},
+                                 data-pay-status=${p.statusPembayaran != null ? p.statusPembayaran : 'BELUM_LUNAS'},
                                  data-pay-url=@{/pesanan-dine-in/bayar},
                                  data-redirect-url='/pesanan-dine-in/',
-                                 data-print-url=@{/pesanan-dine-in/struk(id=${g.id})}">
+                                 data-print-url=@{/pesanan-dine-in/struk(id=${p.id})}">
                   QRIS
                 </button>
-                <a th:href="@{/pesanan-dine-in/struk(id=${g.id})}" class="row-action-btn">Struk</a>
-                <a th:href="@{/pesanan-dine-in/detail(id=${g.id})}" class="row-action-btn">Detail</a>
-                <a th:href="@{/pesanan-dine-in/update(id=${g.id})}" class="row-action-btn edit">Ubah</a>
+                <a th:href="@{/pesanan-dine-in/struk(id=${p.id})}" class="row-action-btn">Struk</a>
+                <a th:href="@{/pesanan-dine-in/detail(id=${p.id})}" class="row-action-btn">Detail</a>
+                <a th:href="@{/pesanan-dine-in/update(id=${p.id})}" class="row-action-btn edit">Ubah</a>
                 <button type="button"
                         class="row-action-btn delete"
                         data-bs-toggle="modal"
                         data-bs-target="#modalDelete"
-                        th:attr="data-item-id=${g.id}, data-item-label=${g.nomorPesanan}">
+                        th:attr="data-item-id=${p.id}, data-item-label=${p.nomorPesanan}">
                   Hapus
                 </button>
               </div>
@@ -87,41 +90,66 @@
       </table>
     </div>
 
-    <div class="empty-ledger" th:if="${#lists.isEmpty(pesanansGabungan)}">
+    <div class="empty-ledger" th:if="${#lists.isEmpty(pesanans)}">
       <h6>Belum ada transaksi dine-in</h6>
       <p class="mb-3">Pastikan data menu, pelanggan, dan karyawan sudah tersedia, lalu buat pesanan pertama.</p>
       <a th:href="@{/pesanan-dine-in/add}" class="btn btn-enamel">Buat Pesanan Dine-In</a>
     </div>
   </div>
+</main>
 
-  <!-- Trigger QRIS otomatis setelah pesanan dibuat -->
-  <div id="qrisOpenTrigger"
-       th:if="${openQrisPesanan != null}"
-       data-bs-toggle="modal"
-       data-bs-target="#modalQris"
-       th:attr="data-order-id=${openQrisPesanan.id},
-                data-order-number=${openQrisPesanan.nomorPesanan},
-                data-customer-name=${openQrisPesanan.pelanggan != null ? openQrisPesanan.pelanggan.nama : '-'},
-                data-menu-label=${(openQrisPesanan.menu != null ? openQrisPesanan.menu.nama : '-') + ' x ' + openQrisPesanan.jumlah},
-                data-amount=${openQrisPesanan.totalHarga},
-                data-order-type='Dine-In',
-                data-pay-status=${openQrisPesanan.statusPembayaran != null ? openQrisPesanan.statusPembayaran : 'BELUM_LUNAS'},
-                data-pay-url=@{/pesanan-dine-in/bayar},
-                data-redirect-url='/pesanan-dine-in/',
-                data-print-url=@{/pesanan-dine-in/struk(id=${openQrisPesanan.id})}"
-       style="display:none"></div>
+<!-- Modal Konfirmasi Hapus -->
+<form th:action="@{/pesanan-dine-in/delete}" method="post">
+  <div class="modal fade" id="modalDelete" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title display-font fw-bold">Hapus Pesanan Dine-In</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="deleteItemId" name="id" />
+          <label for="deleteItemLabel" class="form-label">Yakin ingin menghapus transaksi dengan nomor berikut?</label>
+          <input type="text" id="deleteItemLabel" name="nomorPesanan" class="form-control bg-light mono" readonly />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-paper" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-danger">Hapus Pesanan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
 
-  <script>
-    window.addEventListener('load', function () {
-      var trigger = document.getElementById('qrisOpenTrigger');
-      if (trigger) {
-        trigger.click();
-      }
-    });
-  </script>
+<!-- Trigger QRIS otomatis bila diminta lewat query openQrisId -->
+<div id="qrisOpenTrigger"
+     th:if="${openQrisPesanan != null}"
+     data-bs-toggle="modal"
+     data-bs-target="#modalQris"
+     th:attr="data-order-id=${openQrisPesanan.id},
+              data-order-number=${openQrisPesanan.nomorPesanan},
+              data-customer-name=${openQrisPesanan.pelanggan != null ? openQrisPesanan.pelanggan.nama : '-'},
+              data-menu-label=${openQrisPesanan.menuLabel},
+              data-amount=${openQrisPesanan.totalHarga},
+              data-order-type='Dine-In',
+              data-pay-status=${openQrisPesanan.statusPembayaran != null ? openQrisPesanan.statusPembayaran : 'BELUM_LUNAS'},
+              data-pay-url=@{/pesanan-dine-in/bayar},
+              data-redirect-url='/pesanan-dine-in/',
+              data-print-url=@{/pesanan-dine-in/struk(id=${openQrisPesanan.id})}"
+     style="display:none"></div>
 
-  <div th:replace="~{fragments/layout :: mobileDrawer(${activePage})}"></div>
-  <div th:replace="~{fragments/layout :: toast}"></div>
-  <th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script>
+  window.addEventListener('load', function () {
+    var trigger = document.getElementById('qrisOpenTrigger');
+    if (trigger) {
+      trigger.click();
+    }
+  });
+</script>
+
+<div th:replace="~{fragments/layout :: qrisModal}"></div>
+<div th:replace="~{fragments/layout :: mobileDrawer(${activePage})}"></div>
+<div th:replace="~{fragments/layout :: toast}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
 </body>
 </html>

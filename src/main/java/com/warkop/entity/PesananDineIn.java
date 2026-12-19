@@ -1,15 +1,20 @@
 package com.warkop.entity;
 
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "pesanan_dine_in")
@@ -51,6 +56,9 @@ public class PesananDineIn {
 
     @Column(name = "status_pembayaran", nullable = false)
     private String statusPembayaran = "BELUM_LUNAS";
+
+    @OneToMany(mappedBy = "pesananDineIn", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+    private List<PesananDineInDetail> details = new ArrayList<>();
 
     public Long getId() {
         return id;
@@ -138,5 +146,13 @@ public class PesananDineIn {
 
     public void setStatusPembayaran(String statusPembayaran) {
         this.statusPembayaran = statusPembayaran;
+    }
+
+    public List<PesananDineInDetail> getDetails() {
+        return details;
+    }
+
+    public void setDetails(List<PesananDineInDetail> details) {
+        this.details = details != null ? details : new ArrayList<>();
     }
 }

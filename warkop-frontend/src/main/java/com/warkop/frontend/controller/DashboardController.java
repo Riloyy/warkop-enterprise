@@ -16,6 +16,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 
 @Controller
@@ -67,10 +68,24 @@ public class DashboardController {
         int dineInPct = totalOmzet > 0 ? (int) Math.round((omzetDineIn / totalOmzet) * 100) : 50;
         int takeawayPct = totalOmzet > 0 ? (100 - dineInPct) : 50;
 
+        long totalMember = pelanggans.stream().filter(Pelanggan::isMember).count();
+        long totalNonMember = pelanggans.size() - totalMember;
+
+        List<PesananDineIn> recentDineIn = dineIns.stream()
+                .sorted(Comparator.comparing(PesananDineIn::getId, Comparator.nullsLast(Comparator.reverseOrder())))
+                .limit(6)
+                .toList();
+        List<PesananTakeaway> recentTakeaway = takeaways.stream()
+                .sorted(Comparator.comparing(PesananTakeaway::getId, Comparator.nullsLast(Comparator.reverseOrder())))
+                .limit(6)
+                .toList();
+
         model.addAttribute("activePage", "dashboard");
         model.addAttribute("backendConnected", backendConnected);
         model.addAttribute("totalMenu", menus.size());
         model.addAttribute("totalPelanggan", pelanggans.size());
+        model.addAttribute("totalPelangganMember", totalMember);
+        model.addAttribute("totalPelangganNonMember", totalNonMember);
         model.addAttribute("totalKaryawan", karyawans.size());
         model.addAttribute("totalDineIn", dineIns.size());
         model.addAttribute("totalTakeaway", takeaways.size());
@@ -79,8 +94,8 @@ public class DashboardController {
         model.addAttribute("totalOmzet", totalOmzet);
         model.addAttribute("dineInPct", dineInPct);
         model.addAttribute("takeawayPct", takeawayPct);
-        model.addAttribute("recentDineIn", dineIns.stream().limit(6).toList());
-        model.addAttribute("recentTakeaway", takeaways.stream().limit(6).toList());
+        model.addAttribute("recentDineIn", recentDineIn);
+        model.addAttribute("recentTakeaway", recentTakeaway);
         return "dashboard";
     }
 

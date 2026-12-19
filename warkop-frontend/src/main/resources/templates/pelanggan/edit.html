@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html lang="id" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Ubah Pelanggan')}"></head>
+<head th:replace="~{fragments/layout :: head(${promoteMode} ? 'Jadikan Pelanggan Member' : 'Ubah Pelanggan')}"></head>
 <body>
 <header th:replace="~{fragments/layout :: navbar(${activePage})}"></header>
 
 <section class="page-header-band">
   <div class="page-header-inner">
     <div>
-      <h1 class="page-title">Ubah Data Pelanggan</h1>
-      <p class="page-subtitle">Perbarui kontak atau alamat pelanggan</p>
+      <h1 class="page-title" th:text="${promoteMode} ? 'Jadikan Pelanggan Member' : 'Ubah Data Pelanggan'">Ubah Data Pelanggan</h1>
+      <p class="page-subtitle" th:text="${promoteMode} ? 'Lengkapi nomor HP dan alamat untuk mendaftarkan pemesan langsung menjadi Member' : 'Perbarui kontak, alamat, atau status keanggotaan pelanggan'">Perbarui kontak atau alamat pelanggan</p>
     </div>
     <a th:href="@{/pelanggan/}" class="btn btn-paper">Kembali ke daftar</a>
   </div>
@@ -18,7 +18,8 @@
   <div class="form-split">
     <div class="ledger-panel">
       <div class="ledger-panel-header">
-        <h2 class="ledger-panel-title">Formulir Ubah Pelanggan</h2>
+        <h2 class="ledger-panel-title" th:text="${promoteMode} ? 'Upgrade ke Pelanggan Member' : 'Formulir Ubah Pelanggan'">Formulir Ubah Pelanggan</h2>
+        <span th:if="${promoteMode}" class="badge-member">Akan menjadi Member</span>
       </div>
       <div class="ledger-panel-body">
         <form th:action="@{/pelanggan/update}" method="post" th:object="${pelanggan}">
@@ -29,8 +30,15 @@
               <input type="text" id="nama" th:field="*{nama}" class="form-control" required />
             </div>
             <div class="col-md-6">
+              <label for="tipePelanggan" class="form-label">Status Pelanggan</label>
+              <select id="tipePelanggan" th:field="*{tipePelanggan}" class="form-select" required>
+                <option value="MEMBER">Member</option>
+                <option value="NON_MEMBER">Non-Member (Pemesan Langsung)</option>
+              </select>
+            </div>
+            <div class="col-md-6">
               <label for="noHp" class="form-label">Nomor HP</label>
-              <input type="text" id="noHp" th:field="*{noHp}" class="form-control mono" required />
+              <input type="text" id="noHp" th:field="*{noHp}" class="form-control mono" placeholder="081234567890" required />
             </div>
             <div class="col-md-6">
               <label for="tanggalDaftar" class="form-label">Tanggal Daftar</label>
@@ -38,11 +46,11 @@
             </div>
             <div class="col-12">
               <label for="alamat" class="form-label">Alamat</label>
-              <textarea id="alamat" th:field="*{alamat}" class="form-control" rows="3"></textarea>
+              <textarea id="alamat" th:field="*{alamat}" class="form-control" rows="3" placeholder="Alamat lengkap pelanggan"></textarea>
             </div>
           </div>
           <div class="d-flex gap-2 mt-4">
-            <button type="submit" class="btn btn-enamel">Simpan Perubahan</button>
+            <button type="submit" class="btn btn-enamel" th:text="${promoteMode} ? 'Simpan & Jadikan Member' : 'Simpan Perubahan'">Simpan Perubahan</button>
             <a th:href="@{/pelanggan/}" class="btn btn-paper">Batal</a>
           </div>
         </form>
@@ -52,7 +60,8 @@
     <aside class="guide-panel">
       <h3 class="ledger-panel-title">Catatan pembaruan</h3>
       <ul class="guide-list">
-        <li>Pembaruan nama atau nomor HP otomatis tercermin pada halaman detail transaksi terkait.</li>
+        <li>Untuk status <strong>Member</strong>, pastikan nomor HP aktif terisi (bukan tanda "-").</li>
+        <li>Pembaruan nama, nomor HP, atau status Member otomatis tercermin pada daftar transaksi dan autocomplete pemesanan.</li>
       </ul>
     </aside>
   </div>

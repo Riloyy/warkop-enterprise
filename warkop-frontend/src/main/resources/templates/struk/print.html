@@ -57,10 +57,21 @@
 
       <hr class="receipt-divider" />
 
-      <div class="fw-bold mb-1" th:text="${pesanan.menu != null ? pesanan.menu.nama : '-'}">Kopi Hitam</div>
-      <div class="receipt-line">
-        <span th:text="${pesanan.jumlah} + ' x Rp ' + ${pesanan.menu != null ? #numbers.formatDecimal(pesanan.menu.harga, 0, 'POINT', 0, 'COMMA') : '0'}">2 x Rp 6.000</span>
-        <strong th:text="'Rp ' + ${#numbers.formatDecimal(pesanan.totalHarga, 0, 'POINT', 0, 'COMMA')}">Rp 12.000</strong>
+      <div th:if="${pesanan.details != null and !#lists.isEmpty(pesanan.details)}">
+        <div th:each="d : ${pesanan.details}" class="mb-2">
+          <div class="fw-bold" th:text="${d.menu != null ? d.menu.nama : '-'}">Kopi Hitam</div>
+          <div class="receipt-line">
+            <span th:text="${d.jumlah} + ' x Rp ' + ${d.menu != null ? #numbers.formatDecimal(d.menu.harga, 0, 'POINT', 0, 'COMMA') : '0'}">2 x Rp 6.000</span>
+            <strong th:text="'Rp ' + ${#numbers.formatDecimal(d.subtotal, 0, 'POINT', 0, 'COMMA')}">Rp 12.000</strong>
+          </div>
+        </div>
+      </div>
+      <div th:if="${pesanan.details == null or #lists.isEmpty(pesanan.details)}">
+        <div class="fw-bold mb-1" th:text="${pesanan.menu != null ? pesanan.menu.nama : '-'}">Kopi Hitam</div>
+        <div class="receipt-line">
+          <span th:text="${pesanan.jumlah} + ' x Rp ' + ${pesanan.menu != null ? #numbers.formatDecimal(pesanan.menu.harga, 0, 'POINT', 0, 'COMMA') : '0'}">2 x Rp 6.000</span>
+          <strong th:text="'Rp ' + ${#numbers.formatDecimal(pesanan.totalHarga, 0, 'POINT', 0, 'COMMA')}">Rp 12.000</strong>
+        </div>
       </div>
       <div class="small text-muted mt-1" th:if="${pesanan.catatan != null and !pesanan.catatan.isEmpty()}">
         Catatan: <span th:text="${pesanan.catatan}">-</span>

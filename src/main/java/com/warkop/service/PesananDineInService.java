@@ -4,6 +4,7 @@ import com.warkop.entity.Karyawan;
 import com.warkop.entity.Menu;
 import com.warkop.entity.Pelanggan;
 import com.warkop.entity.PesananDineIn;
+import com.warkop.entity.PesananDineInDetail;
 import com.warkop.repository.KaryawanRepository;
 import com.warkop.repository.MenuRepository;
 import com.warkop.repository.PelangganRepository;
@@ -14,8 +15,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Objects;
+import java.util.Map;
 import java.util.Random;
 
 @Service
@@ -37,7 +41,9 @@ public class PesananDineInService {
     private MenuRepository menuRepository;
 
     public List<PesananDineIn> getAllPesananDineIn() {
-        return pesananDineInRepository.findAll();
+        List<PesananDineIn> list = new ArrayList<>(pesananDineInRepository.findAll());
+        list.sort(Comparator.comparing(PesananDineIn::getId, Comparator.nullsLast(Comparator.reverseOrder())));
+        return list;
     }
 
     public PesananDineIn getPesananDineInById(Long id) throws ServiceException {
@@ -50,24 +56,45 @@ public class PesananDineInService {
         validateBasicFields(pesanan);
         attachValidatedRelations(pesanan);
 
-        Menu menu = pesanan.getMenu();
-        int stokTersedia = menu.getStok() != null ? menu.getStok() : 0;
-        if (stokTersedia < pesanan.getJumlah()) {
-            throw new ServiceException("Stok menu " + menu.getNama() + " tidak mencukupi (tersisa " + stokTersedia + ")");
+        Map<Long, Integer> requestedItems = extractNormalizedItems(pesanan);
+        List<PesananDineInDetail> resolvedDetails = new ArrayList<>();
+        double totalHarga = 0.0;
+        int totalJumlah = 0;
+        Menu firstMenu = null;
+
+        for (Map.Entry<Long, Integer> entry : requestedItems.entrySet()) {
+            Long menuId = entry.getKey();
+            int qty = entry.getValue();
+            Menu menu = menuRepository.findById(menuId)
+                    .orElseThrow(() -> new ServiceException("Menu dengan id " + menuId + " tidak ditemukan"));
+
+            int stokTersedia = menu.getStok() != null ? menu.getStok() : 0;
+            if (stokTersedia < qty) {
+                throw new ServiceException("Stok menu " + menu.getNama() + " tidak mencukupi (tersisa " + stokTersedia + ")");
+            }
+            menu.setStok(stokTersedia - qty);
+            menuRepository.save(menu);
+
+            double subtotal = menu.getHarga() * qty;
+            resolvedDetails.add(new PesananDineInDetail(pesanan, menu, qty, subtotal));
+            totalHarga += subtotal;
+            totalJumlah += qty;
+            if (firstMenu == null) {
+                firstMenu = menu;
+            }
         }
-        menu.setStok(stokTersedia - pesanan.getJumlah());
-        menuRepository.save(menu);
 
         // Tanggal pesanan selalu hari ini, abaikan tanggal dari input.
         pesanan.setTanggalPesanan(LocalDate.now());
-        if (pesanan.getStatusPembayaran() == null || pesanan.getStatusPembayaran().trim().isEmpty()) {
-            pesanan.setStatusPembayaran(STATUS_BELUM_LUNAS);
-        }
+        pesanan.setStatusPembayaran(normalizeStatus(pesanan.getStatusPembayaran(), STATUS_BELUM_LUNAS));
 
         String dateString = pesanan.getTanggalPesanan().format(DateTimeFormatter.ofPattern("ddMMyyyy"));
         int randomNum = 1000 + new Random().nextInt(9000);
         pesanan.setNomorPesanan("DI-" + dateString + "-" + randomNum);
-        pesanan.setTotalHarga(menu.getHarga() * pesanan.getJumlah());
+        pesanan.setMenu(firstMenu);
+        pesanan.setJumlah(totalJumlah);
+        pesanan.setTotalHarga(totalHarga);
+        pesanan.setDetails(resolvedDetails);
 
         pesananDineInRepository.save(pesanan);
     }
@@ -75,45 +102,79 @@ public class PesananDineInService {
     @Transactional(rollbackFor = ServiceException.class)
     public void updatePesananDineIn(Long id, PesananDineIn pesanan) throws ServiceException {
         PesananDineIn existing = getPesananDineInById(id);
-        Menu oldMenu = existing.getMenu();
-        int oldJumlah = existing.getJumlah() != null ? existing.getJumlah() : 0;
 
         validateBasicFields(pesanan);
         attachValidatedRelations(pesanan);
 
-        Menu newMenu = pesanan.getMenu();
-        int newJumlah = pesanan.getJumlah();
-        if (oldMenu != null && Objects.equals(oldMenu.getId(), newMenu.getId())) {
-            int availableStok = (newMenu.getStok() != null ? newMenu.getStok() : 0) + oldJumlah;
-            if (availableStok < newJumlah) {
-                throw new ServiceException("Stok menu " + newMenu.getNama() + " tidak mencukupi (tersisa " + availableStok + ")");
+        Map<Long, Integer> requestedItems = extractNormalizedItems(pesanan);
+        Map<Long, Menu> touchedMenus = new LinkedHashMap<>();
+
+        // Kembalikan stok dari item pesanan lama terlebih dahulu.
+        if (existing.getDetails() != null && !existing.getDetails().isEmpty()) {
+            for (PesananDineInDetail oldDetail : existing.getDetails()) {
+                Menu oldMenu = oldDetail.getMenu();
+                int oldQty = oldDetail.getJumlah() != null ? oldDetail.getJumlah() : 0;
+                if (oldMenu != null && oldMenu.getId() != null && oldQty > 0) {
+                    Menu managed = touchedMenus.computeIfAbsent(oldMenu.getId(), k -> oldMenu);
+                    managed.setStok((managed.getStok() != null ? managed.getStok() : 0) + oldQty);
+                }
             }
-            newMenu.setStok(availableStok - newJumlah);
-            menuRepository.save(newMenu);
-        } else {
-            int newMenuStok = newMenu.getStok() != null ? newMenu.getStok() : 0;
-            if (newMenuStok < newJumlah) {
-                throw new ServiceException("Stok menu " + newMenu.getNama() + " tidak mencukupi (tersisa " + newMenuStok + ")");
-            }
-            if (oldMenu != null) {
-                oldMenu.setStok((oldMenu.getStok() != null ? oldMenu.getStok() : 0) + oldJumlah);
-                menuRepository.save(oldMenu);
-            }
-            newMenu.setStok(newMenuStok - newJumlah);
-            menuRepository.save(newMenu);
+        } else if (existing.getMenu() != null && existing.getMenu().getId() != null
+                && existing.getJumlah() != null && existing.getJumlah() > 0) {
+            Menu oldMenu = existing.getMenu();
+            Menu managed = touchedMenus.computeIfAbsent(oldMenu.getId(), k -> oldMenu);
+            managed.setStok((managed.getStok() != null ? managed.getStok() : 0) + existing.getJumlah());
         }
 
-        pesanan.setId(existing.getId());
-        pesanan.setNomorPesanan(existing.getNomorPesanan());
-        // Tanggal pesanan tidak bisa diubah; tetap tanggal saat pesanan dibuat.
-        pesanan.setTanggalPesanan(existing.getTanggalPesanan());
-        if (pesanan.getStatusPembayaran() == null || pesanan.getStatusPembayaran().trim().isEmpty()) {
-            pesanan.setStatusPembayaran(
-                    existing.getStatusPembayaran() != null ? existing.getStatusPembayaran() : STATUS_BELUM_LUNAS);
-        }
-        pesanan.setTotalHarga(newMenu.getHarga() * newJumlah);
+        List<PesananDineInDetail> newDetails = new ArrayList<>();
+        double totalHarga = 0.0;
+        int totalJumlah = 0;
+        Menu firstMenu = null;
 
-        pesananDineInRepository.save(pesanan);
+        for (Map.Entry<Long, Integer> entry : requestedItems.entrySet()) {
+            Long menuId = entry.getKey();
+            int qty = entry.getValue();
+            Menu menu = touchedMenus.get(menuId);
+            if (menu == null) {
+                menu = menuRepository.findById(menuId)
+                        .orElseThrow(() -> new ServiceException("Menu dengan id " + menuId + " tidak ditemukan"));
+                touchedMenus.put(menuId, menu);
+            }
+
+            int stokTersedia = menu.getStok() != null ? menu.getStok() : 0;
+            if (stokTersedia < qty) {
+                throw new ServiceException("Stok menu " + menu.getNama() + " tidak mencukupi (tersisa " + stokTersedia + ")");
+            }
+            menu.setStok(stokTersedia - qty);
+
+            double subtotal = menu.getHarga() * qty;
+            newDetails.add(new PesananDineInDetail(existing, menu, qty, subtotal));
+            totalHarga += subtotal;
+            totalJumlah += qty;
+            if (firstMenu == null) {
+                firstMenu = menu;
+            }
+        }
+
+        for (Menu m : touchedMenus.values()) {
+            menuRepository.save(m);
+        }
+
+        existing.setPelanggan(pesanan.getPelanggan());
+        existing.setKaryawan(pesanan.getKaryawan());
+        existing.setNomorMeja(pesanan.getNomorMeja());
+        existing.setCatatan(pesanan.getCatatan());
+        existing.setMenu(firstMenu);
+        existing.setJumlah(totalJumlah);
+        existing.setTotalHarga(totalHarga);
+        existing.setStatusPembayaran(normalizeStatus(
+                pesanan.getStatusPembayaran(),
+                existing.getStatusPembayaran() != null ? existing.getStatusPembayaran() : STATUS_BELUM_LUNAS));
+
+        existing.getDetails().clear();
+        existing.getDetails().addAll(newDetails);
+
+        pesananDineInRepository.save(existing);
     }
 
     @Transactional(rollbackFor = ServiceException.class)
@@ -127,10 +188,30 @@ public class PesananDineInService {
     @Transactional(rollbackFor = ServiceException.class)
     public void deletePesananDineInById(Long id) throws ServiceException {
         PesananDineIn existing = getPesananDineInById(id);
-        Menu menu = existing.getMenu();
-        if (menu != null && existing.getJumlah() != null && existing.getJumlah() > 0) {
-            menu.setStok((menu.getStok() != null ? menu.getStok() : 0) + existing.getJumlah());
-            menuRepository.save(menu);
+        if (existing.getDetails() != null && !existing.getDetails().isEmpty()) {
+            Map<Long, Menu> restoredMenus = new LinkedHashMap<>();
+            for (PesananDineInDetail detail : existing.getDetails()) {
+                Menu menu = detail.getMenu();
+                int qty = detail.getJumlah() != null ? detail.getJumlah() : 0;
+                if (menu != null && qty > 0) {
+                    Menu target = menu.getId() != null
+                            ? restoredMenus.computeIfAbsent(menu.getId(), k -> menu)
+                            : menu;
+                    target.setStok((target.getStok() != null ? target.getStok() : 0) + qty);
+                    if (menu.getId() == null) {
+                        menuRepository.save(target);
+                    }
+                }
+            }
+            for (Menu m : restoredMenus.values()) {
+                menuRepository.save(m);
+            }
+        } else {
+            Menu menu = existing.getMenu();
+            if (menu != null && existing.getJumlah() != null && existing.getJumlah() > 0) {
+                menu.setStok((menu.getStok() != null ? menu.getStok() : 0) + existing.getJumlah());
+                menuRepository.save(menu);
+            }
         }
         pesananDineInRepository.deleteById(id);
     }
@@ -142,15 +223,46 @@ public class PesananDineInService {
         if (pesanan.getKaryawan() == null || pesanan.getKaryawan().getId() == null) {
             throw new ServiceException("Karyawan wajib dipilih");
         }
-        if (pesanan.getMenu() == null || pesanan.getMenu().getId() == null) {
-            throw new ServiceException("Menu wajib dipilih");
-        }
         if (pesanan.getNomorMeja() == null || pesanan.getNomorMeja().trim().isEmpty()) {
             throw new ServiceException("Nomor meja tidak boleh kosong");
         }
-        if (pesanan.getJumlah() == null || pesanan.getJumlah() <= 0) {
-            throw new ServiceException("Jumlah pesanan harus lebih dari 0");
+        boolean hasDetails = pesanan.getDetails() != null && !pesanan.getDetails().isEmpty();
+        if (!hasDetails) {
+            if (pesanan.getMenu() == null || pesanan.getMenu().getId() == null) {
+                throw new ServiceException("Menu wajib dipilih");
+            }
+            if (pesanan.getJumlah() == null || pesanan.getJumlah() <= 0) {
+                throw new ServiceException("Jumlah pesanan harus lebih dari 0");
+            }
         }
+    }
+
+    private Map<Long, Integer> extractNormalizedItems(PesananDineIn pesanan) throws ServiceException {
+        Map<Long, Integer> items = new LinkedHashMap<>();
+        if (pesanan.getDetails() != null && !pesanan.getDetails().isEmpty()) {
+            for (PesananDineInDetail detail : pesanan.getDetails()) {
+                if (detail.getMenu() == null || detail.getMenu().getId() == null) {
+                    throw new ServiceException("Menu wajib dipilih");
+                }
+                if (detail.getJumlah() == null || detail.getJumlah() <= 0) {
+                    throw new ServiceException("Jumlah pesanan harus lebih dari 0");
+                }
+                items.merge(detail.getMenu().getId(), detail.getJumlah(), Integer::sum);
+            }
+        } else {
+            items.put(pesanan.getMenu().getId(), pesanan.getJumlah());
+        }
+        return items;
+    }
+
+    private String normalizeStatus(String status, String fallback) {
+        if (status == null || status.trim().isEmpty()) {
+            return fallback;
+        }
+        if (STATUS_LUNAS.equalsIgnoreCase(status.trim())) {
+            return STATUS_LUNAS;
+        }
+        return STATUS_BELUM_LUNAS;
     }
 
     private void attachValidatedRelations(PesananDineIn pesanan) throws ServiceException {
@@ -160,12 +272,8 @@ public class PesananDineInService {
         Karyawan existingKaryawan = karyawanRepository.findById(pesanan.getKaryawan().getId())
                 .orElseThrow(() -> new ServiceException(
                         "Karyawan dengan id " + pesanan.getKaryawan().getId() + " tidak ditemukan"));
-        Menu existingMenu = menuRepository.findById(pesanan.getMenu().getId())
-                .orElseThrow(() -> new ServiceException(
-                        "Menu dengan id " + pesanan.getMenu().getId() + " tidak ditemukan"));
 
         pesanan.setPelanggan(existingPelanggan);
         pesanan.setKaryawan(existingKaryawan);
-        pesanan.setMenu(existingMenu);
     }
 }

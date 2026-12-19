@@ -8,61 +8,165 @@
   <div class="page-header-inner">
     <div>
       <h1 class="page-title">Pelanggan</h1>
-      <p class="page-subtitle">Daftar pelanggan terdaftar untuk pesanan dine-in dan takeaway</p>
+      <p class="page-subtitle">Pemisahan daftar pelanggan Member terdaftar dengan pelanggan Non-Member yang ditulis langsung saat memesan</p>
     </div>
-    <a th:href="@{/pelanggan/add}" class="btn btn-enamel">Tambah Pelanggan</a>
+    <a th:href="@{/pelanggan/add}" class="btn btn-enamel">Tambah Member</a>
   </div>
 </section>
 
 <main class="page-shell">
   <div th:replace="~{fragments/layout :: backendErrorAlert}"></div>
 
-  <div class="ledger-panel">
-    <div class="ledger-panel-header">
-      <h2 class="ledger-panel-title">Daftar Pelanggan (<span th:text="${#lists.size(pelanggans)}">0</span>)</h2>
+  <!-- Tab pemisah Pelanggan Member vs Non-Member (Pemesan Langsung) -->
+  <ul class="nav pelanggan-tabs" id="pelangganTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+      <button class="pelanggan-tab-btn"
+              th:classappend="${activeTab != 'non-member'} ? ' active'"
+              id="tab-member-btn"
+              data-bs-toggle="tab"
+              data-bs-target="#pane-member"
+              type="button"
+              role="tab"
+              aria-controls="pane-member"
+              th:attr="aria-selected=${activeTab != 'non-member'}">
+        <span>Pelanggan Member</span>
+        <span class="pelanggan-tab-count num" th:text="${#lists.size(pelangganMembers)}">0</span>
+      </button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button class="pelanggan-tab-btn"
+              th:classappend="${activeTab == 'non-member'} ? ' active'"
+              id="tab-non-member-btn"
+              data-bs-toggle="tab"
+              data-bs-target="#pane-non-member"
+              type="button"
+              role="tab"
+              aria-controls="pane-non-member"
+              th:attr="aria-selected=${activeTab == 'non-member'}">
+        <span>Pelanggan Non-Member (Pemesan Langsung)</span>
+        <span class="pelanggan-tab-count num" th:text="${#lists.size(pelangganNonMembers)}">0</span>
+      </button>
+    </li>
+  </ul>
+
+  <div class="tab-content" id="pelangganTabContent">
+    <!-- TAB 1: PELANGGAN MEMBER -->
+    <div class="tab-pane fade"
+         th:classappend="${activeTab != 'non-member'} ? ' show active'"
+         id="pane-member"
+         role="tabpanel"
+         aria-labelledby="tab-member-btn">
+      <div class="ledger-panel">
+        <div class="ledger-panel-header">
+          <h2 class="ledger-panel-title">Daftar Pelanggan Member (<span th:text="${#lists.size(pelangganMembers)}">0</span>)</h2>
+          <span class="badge-member">Member Terdaftar</span>
+        </div>
+
+        <div class="table-responsive" th:if="${!#lists.isEmpty(pelangganMembers)}">
+          <table class="table table-ledger">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Nama Pelanggan</th>
+                <th>Status</th>
+                <th>No. HP</th>
+                <th>Alamat</th>
+                <th>Tanggal Daftar</th>
+                <th class="text-end">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:each="pelanggan : ${pelangganMembers}">
+                <td class="mono" th:text="${pelanggan.id}">1</td>
+                <td class="fw-semibold" th:text="${pelanggan.nama}">Budi</td>
+                <td class="text-nowrap"><span class="badge-member">Member</span></td>
+                <td class="mono" th:text="${pelanggan.noHp}">08123456789</td>
+                <td th:text="${pelanggan.alamat != null and !pelanggan.alamat.isEmpty() ? pelanggan.alamat : '-'}">Jakarta</td>
+                <td class="num text-nowrap" th:text="${pelanggan.tanggalDaftar}">2026-12-18</td>
+                <td class="text-end text-nowrap">
+                  <div class="row-actions">
+                    <a th:href="@{/pelanggan/detail(id=${pelanggan.id})}" class="row-action-btn">Detail</a>
+                    <a th:href="@{/pelanggan/update(id=${pelanggan.id})}" class="row-action-btn edit">Ubah</a>
+                    <button type="button"
+                            class="row-action-btn delete"
+                            data-bs-toggle="modal"
+                            data-bs-target="#modalDelete"
+                            th:attr="data-item-id=${pelanggan.id}, data-item-label=${pelanggan.nama}, data-active-tab='member'">
+                      Hapus
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="empty-ledger" th:if="${#lists.isEmpty(pelangganMembers)}">
+          <h6>Belum ada pelanggan Member terdaftar</h6>
+          <p class="mb-3">Tambahkan pelanggan yang ingin dijadikan Member lengkap dengan nomor HP dan alamat.</p>
+          <a th:href="@{/pelanggan/add}" class="btn btn-enamel">Tambah Member</a>
+        </div>
+      </div>
     </div>
 
-    <div class="table-responsive" th:if="${!#lists.isEmpty(pelanggans)}">
-      <table class="table table-ledger">
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>Nama Pelanggan</th>
-            <th>No. HP</th>
-            <th>Alamat</th>
-            <th>Tanggal Daftar</th>
-            <th class="text-end">Aksi</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr th:each="pelanggan : ${pelanggans}">
-            <td class="mono" th:text="${pelanggan.id}">1</td>
-            <td class="fw-semibold" th:text="${pelanggan.nama}">Budi</td>
-            <td class="mono" th:text="${pelanggan.noHp}">08123456789</td>
-            <td th:text="${pelanggan.alamat != null and !pelanggan.alamat.isEmpty() ? pelanggan.alamat : '-'}">Jakarta</td>
-            <td class="num text-nowrap" th:text="${pelanggan.tanggalDaftar}">2026-12-18</td>
-            <td class="text-end text-nowrap">
-              <div class="row-actions">
-                <a th:href="@{/pelanggan/detail(id=${pelanggan.id})}" class="row-action-btn">Detail</a>
-                <a th:href="@{/pelanggan/update(id=${pelanggan.id})}" class="row-action-btn edit">Ubah</a>
-                <button type="button"
-                        class="row-action-btn delete"
-                        data-bs-toggle="modal"
-                        data-bs-target="#modalDelete"
-                        th:attr="data-item-id=${pelanggan.id}, data-item-label=${pelanggan.nama}">
-                  Hapus
-                </button>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <!-- TAB 2: PELANGGAN NON-MEMBER (PEMESAN LANGSUNG) -->
+    <div class="tab-pane fade"
+         th:classappend="${activeTab == 'non-member'} ? ' show active'"
+         id="pane-non-member"
+         role="tabpanel"
+         aria-labelledby="tab-non-member-btn">
+      <div class="ledger-panel">
+        <div class="ledger-panel-header">
+          <h2 class="ledger-panel-title">Pelanggan Non-Member / Pemesan Langsung (<span th:text="${#lists.size(pelangganNonMembers)}">0</span>)</h2>
+          <span class="badge-non-member">Otomatis dari Pesanan</span>
+        </div>
 
-    <div class="empty-ledger" th:if="${#lists.isEmpty(pelanggans)}">
-      <h6>Belum ada pelanggan terdaftar</h6>
-      <p class="mb-3">Tambahkan pelanggan baru agar dapat dipilih pada formulir transaksi.</p>
-      <a th:href="@{/pelanggan/add}" class="btn btn-enamel">Tambah Pelanggan</a>
+        <div class="table-responsive" th:if="${!#lists.isEmpty(pelangganNonMembers)}">
+          <table class="table table-ledger">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Nama Pelanggan</th>
+                <th>Status</th>
+                <th>No. HP</th>
+                <th>Alamat</th>
+                <th>Tanggal Pertama Pesan</th>
+                <th class="text-end">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:each="pelanggan : ${pelangganNonMembers}">
+                <td class="mono" th:text="${pelanggan.id}">6</td>
+                <td class="fw-semibold" th:text="${pelanggan.nama}">Agus</td>
+                <td class="text-nowrap"><span class="badge-non-member">Non-Member</span></td>
+                <td class="mono text-muted" th:text="${pelanggan.noHp != null and !pelanggan.noHp.isEmpty() ? pelanggan.noHp : '-'}">-</td>
+                <td class="text-muted" th:text="${pelanggan.alamat != null and !pelanggan.alamat.isEmpty() ? pelanggan.alamat : '-'}">-</td>
+                <td class="num text-nowrap" th:text="${pelanggan.tanggalDaftar}">2026-12-19</td>
+                <td class="text-end text-nowrap">
+                  <div class="row-actions">
+                    <a th:href="@{/pelanggan/update(id=${pelanggan.id}, promote=true)}" class="row-action-btn promote">Jadikan Member</a>
+                    <a th:href="@{/pelanggan/detail(id=${pelanggan.id})}" class="row-action-btn">Detail</a>
+                    <a th:href="@{/pelanggan/update(id=${pelanggan.id})}" class="row-action-btn edit">Ubah</a>
+                    <button type="button"
+                            class="row-action-btn delete"
+                            data-bs-toggle="modal"
+                            data-bs-target="#modalDelete"
+                            th:attr="data-item-id=${pelanggan.id}, data-item-label=${pelanggan.nama}, data-active-tab='non-member'">
+                      Hapus
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="empty-ledger" th:if="${#lists.isEmpty(pelangganNonMembers)}">
+          <h6>Belum ada pelanggan Non-Member</h6>
+          <p class="mb-3">Nama pelanggan baru yang diketik langsung pada formulir pesanan Dine-In atau Takeaway akan tercatat otomatis di sini.</p>
+          <a th:href="@{/pesanan-dine-in/add}" class="btn btn-paper">Buat Pesanan Dine-In</a>
+        </div>
+      </div>
     </div>
   </div>
 </main>
@@ -78,6 +182,7 @@
         </div>
         <div class="modal-body">
           <input type="hidden" id="deleteItemId" name="id" />
+          <input type="hidden" id="deleteActiveTab" name="activeTab" th:value="${activeTab}" />
           <label for="deleteItemLabel" class="form-label">Yakin ingin menghapus pelanggan berikut?</label>
           <input type="text" id="deleteItemLabel" name="nama" class="form-control bg-light" readonly />
         </div>
