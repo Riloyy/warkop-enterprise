@@ -1,21 +1,24 @@
 :root {
-  --paper: #ffffff;
-  --stone: #f2f3f0;
-  --stone-deep: #e7e9e4;
-  --enamel: #0f3d2e;
-  --enamel-hover: #0a2e22;
-  --enamel-tint: #ebf3ef;
-  --roast: #1a1715;
-  --roast-soft: #57524d;
-  --roast-muted: #78726c;
-  --kopi-susu: #9a5b13;
-  --kopi-tint: #fbf3e8;
-  --vermilion: #c02626;
-  --vermilion-tint: #fef2f2;
-  --rule: #e2e4de;
-  --rule-strong: #c8ccc3;
-  --radius-control: 5px;
-  --radius-panel: 8px;
+  /* Retro diner palette (cream, tomato, mustard, teal, chocolate ink) */
+  --paper: #fff8ec;
+  --stone: #f6e7c8;
+  --stone-deep: #edd9ac;
+  --enamel: #c93b22;
+  --enamel-hover: #a82e18;
+  --enamel-tint: #fdebd7;
+  --roast: #2b1709;
+  --roast-soft: #62432a;
+  --roast-muted: #82664b;
+  --kopi-susu: #0f766e;
+  --kopi-tint: #dff2ea;
+  --mustard: #f2b705;
+  --mustard-tint: #fff0c9;
+  --vermilion: #b3261e;
+  --vermilion-tint: #fde8e4;
+  --rule: #e3cfa3;
+  --rule-strong: #c9a86a;
+  --radius-control: 10px;
+  --radius-panel: 14px;
 }
 
 * {
@@ -25,16 +28,18 @@
 body {
   margin: 0;
   background-color: var(--stone);
+  background-image: radial-gradient(rgba(43, 23, 9, 0.07) 1px, transparent 1.4px);
+  background-size: 22px 22px;
   color: var(--roast);
-  font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: "Space Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-size: 0.9375rem;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
 }
 
 h1, h2, h3, h4, .display-font {
-  font-family: "Bricolage Grotesque", "IBM Plex Sans", sans-serif;
-  letter-spacing: -0.02em;
+  font-family: "Archivo Black", "Space Grotesk", sans-serif;
+  letter-spacing: -0.01em;
 }
 
 .mono {
@@ -98,14 +103,14 @@ textarea:focus-visible {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-family: "Bricolage Grotesque", sans-serif;
+  font-family: "Archivo Black", "Space Grotesk", sans-serif;
   font-weight: 700;
   font-size: 0.95rem;
   letter-spacing: -0.02em;
 }
 
 .warkop-brand-name {
-  font-family: "Bricolage Grotesque", sans-serif;
+  font-family: "Archivo Black", "Space Grotesk", sans-serif;
   font-weight: 700;
   font-size: 1.08rem;
   line-height: 1.1;
@@ -172,7 +177,7 @@ textarea:focus-visible {
 .counter-hero {
   background-color: var(--enamel);
   color: #ffffff;
-  border-bottom: 1px solid rgba(15, 61, 46, 0.15);
+  border-bottom: 1px solid rgba(43, 23, 9, 0.18);
 }
 
 .counter-hero-inner {
@@ -221,7 +226,7 @@ textarea:focus-visible {
 }
 
 .counter-omzet-value {
-  font-family: "Bricolage Grotesque", sans-serif;
+  font-family: "Archivo Black", "Space Grotesk", sans-serif;
   font-size: clamp(1.9rem, 3vw, 2.5rem);
   font-weight: 700;
   line-height: 1.1;
@@ -307,7 +312,7 @@ textarea:focus-visible {
 }
 
 .strip-count {
-  font-family: "Bricolage Grotesque", sans-serif;
+  font-family: "Archivo Black", "Space Grotesk", sans-serif;
   font-size: 1.55rem;
   font-weight: 700;
   line-height: 1.2;
@@ -658,7 +663,7 @@ textarea:focus-visible {
 }
 
 .cart-title {
-  font-family: "Bricolage Grotesque", sans-serif;
+  font-family: "Archivo Black", "Space Grotesk", sans-serif;
   font-size: 0.98rem;
   font-weight: 700;
   margin: 1.1rem 0 0.5rem;
@@ -768,7 +773,7 @@ textarea:focus-visible {
 }
 
 .slip-title {
-  font-family: "Bricolage Grotesque", sans-serif;
+  font-family: "Archivo Black", "Space Grotesk", sans-serif;
   font-size: 1.05rem;
   font-weight: 700;
   margin: 0;
@@ -808,7 +813,7 @@ textarea:focus-visible {
 }
 
 .slip-total-amount {
-  font-family: "Bricolage Grotesque", sans-serif;
+  font-family: "Archivo Black", "Space Grotesk", sans-serif;
   font-size: 1.5rem;
   font-weight: 700;
   color: var(--enamel);
@@ -872,7 +877,7 @@ textarea:focus-visible {
 }
 
 .empty-ledger h6 {
-  font-family: "Bricolage Grotesque", sans-serif;
+  font-family: "Archivo Black", "Space Grotesk", sans-serif;
   font-size: 1.05rem;
   color: var(--roast);
   font-weight: 700;
@@ -983,7 +988,7 @@ textarea:focus-visible {
 }
 
 .qris-wordmark {
-  font-family: "Bricolage Grotesque", sans-serif;
+  font-family: "Archivo Black", "Space Grotesk", sans-serif;
   font-weight: 700;
   font-size: 1.05rem;
   letter-spacing: 0.04em;
@@ -1067,7 +1072,7 @@ textarea:focus-visible {
 }
 
 .receipt-brand {
-  font-family: "Bricolage Grotesque", sans-serif;
+  font-family: "Archivo Black", "Space Grotesk", sans-serif;
   font-size: 1.2rem;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -1141,5 +1146,133 @@ textarea:focus-visible {
     box-shadow: none !important;
     padding: 0 !important;
     width: 100% !important;
+  }
+}
+
+/* ===== RETRO THEME OVERRIDES (Gen Z diner poster) — hapus blok ini untuk undo tema ===== */
+::selection {
+  background-color: var(--mustard);
+  color: var(--roast);
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--enamel);
+  outline-offset: 3px;
+}
+
+.warkop-navbar {
+  border-bottom: 4px solid var(--mustard);
+}
+
+.warkop-brand-seal {
+  background-color: var(--mustard);
+  border: 2px solid var(--mustard);
+  color: var(--roast);
+  transform: rotate(-4deg);
+}
+
+.warkop-nav-link.active {
+  background-color: var(--mustard);
+  color: var(--roast);
+}
+
+.page-header-band {
+  border-bottom: 3px solid var(--roast);
+  box-shadow: inset 0 -6px 0 var(--mustard);
+}
+
+.ledger-panel {
+  border: 2px solid var(--roast);
+  box-shadow: 6px 6px 0 rgba(43, 23, 9, 0.16);
+}
+
+.order-slip {
+  border: 2px solid var(--roast);
+  box-shadow: 6px 6px 0 rgba(43, 23, 9, 0.16);
+}
+
+.btn-enamel {
+  border: 2px solid var(--roast);
+  box-shadow: 3px 3px 0 var(--roast);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.btn-enamel:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--roast);
+}
+
+.btn-enamel:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--roast);
+}
+
+.btn-paper {
+  border: 2px solid var(--roast);
+  box-shadow: 3px 3px 0 var(--rule-strong);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.btn-paper:hover {
+  border-color: var(--roast);
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--rule-strong);
+}
+
+.btn-paper:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--rule-strong);
+}
+
+.table-ledger thead th {
+  background-color: var(--mustard-tint);
+}
+
+.menu-card {
+  background-color: var(--paper);
+  border: 2px solid var(--roast);
+  box-shadow: 4px 4px 0 rgba(43, 23, 9, 0.18);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.menu-card:hover:not(:disabled) {
+  transform: translateY(-3px);
+  box-shadow: 6px 6px 0 rgba(43, 23, 9, 0.2);
+}
+
+.menu-chip {
+  background-color: var(--mustard);
+  border: 1.5px solid var(--roast);
+  color: var(--roast);
+}
+
+.menu-chip:nth-child(even) {
+  transform: rotate(1deg);
+}
+
+.tag-enamel,
+.tag-kopi {
+  border: 1.5px solid var(--roast);
+  transform: rotate(-1deg);
+}
+
+.qris-frame {
+  border: 2px solid var(--roast);
+  box-shadow: 6px 6px 0 rgba(43, 23, 9, 0.18);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-enamel, .btn-paper, .menu-card {
+    transition: none;
+  }
+  .btn-enamel:hover, .btn-enamel:active,
+  .btn-paper:hover, .btn-paper:active,
+  .menu-card:hover:not(:disabled),
+  .warkop-brand-seal, .menu-chip:nth-child(even), .tag-enamel, .tag-kopi {
+    transform: none;
   }
 }
