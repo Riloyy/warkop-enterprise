@@ -78,12 +78,10 @@ public class PesananTakeawayController {
     public HttpEntity addPesananTakeaway(@RequestBody PesananTakeaway pesanan) {
         Status status = new Status();
         HttpStatus httpStatus = null;
-        ApiResponse<PesananTakeaway> response = new ApiResponse<>();
         try {
-            PesananTakeaway saved = pesananTakeawayService.savePesananTakeaway(pesanan);
-            response.setData(saved);
+            pesananTakeawayService.savePesananTakeaway(pesanan);
             httpStatus = HttpStatus.OK;
-            status.setResponseMessage("Pesanan berhasil dibuat dengan nomor: " + saved.getNomorPesanan());
+            status.setResponseMessage("Success");
             status.setResponseCode(HttpStatus.OK.value());
         } catch (ServiceException se) {
             status.setResponseCode(HttpStatus.BAD_REQUEST.value());
@@ -95,8 +93,7 @@ public class PesananTakeawayController {
             status.setResponseMessage("We are having server's problem. Sorry for this inconvenience");
             httpStatus = HttpStatus.INTERNAL_SERVER_ERROR;
         }
-        response.setStatus(status);
-        return new ResponseEntity<>(response, httpStatus);
+        return new ResponseEntity<>(status, httpStatus);
     }
 
     @PutMapping("/update/{id}")

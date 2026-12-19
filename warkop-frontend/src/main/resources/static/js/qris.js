@@ -71,6 +71,13 @@
     return 'Rp ' + Math.round(Number(amount) || 0).toLocaleString('id-ID');
   }
 
+  // Dipakai halaman form pemesanan untuk menampilkan QRIS sebelum pesanan disimpan.
+  window.warkopQris = {
+    payload: buildQrisPayload,
+    render: renderQrInto,
+    formatRupiah: formatRupiah
+  };
+
   document.addEventListener('DOMContentLoaded', () => {
     // 1. Render inline QRIS blocks (e.g., on struk/print.html)
     document.querySelectorAll('[data-qris-inline="true"]').forEach((el) => {

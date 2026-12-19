@@ -58,32 +58,10 @@
         <div class="detail-row-val" th:text="${pesanan.karyawan != null ? pesanan.karyawan.nama + ' — ' + pesanan.karyawan.jabatan : '-'}">-</div>
 
         <div class="detail-row-key">Menu Dipesan</div>
-        <div class="detail-row-val">
-          <div th:if="${pesanan.details != null and !pesanan.details.isEmpty()}" style="border: 1px solid #dee2e6; border-radius: 0.25rem; padding: 0.75rem;">
-            <table class="table table-sm table-borderless mb-0">
-              <thead style="background-color: #f8f9fa;">
-                <tr>
-                  <th style="width: 50%;">Menu</th>
-                  <th style="width: 15%;" class="text-center">Harga</th>
-                  <th style="width: 15%;" class="text-center">Jumlah</th>
-                  <th style="width: 20%;" class="text-end">Subtotal</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr th:each="detail : ${pesanan.details}">
-                  <td th:text="${detail.menu != null ? detail.menu.nama : '-'}">Menu</td>
-                  <td class="text-center num" th:text="${detail.menu != null ? 'Rp ' + #numbers.formatDecimal(detail.menu.harga, 0, 'POINT', 0, 'COMMA') : '-'}">Rp 0</td>
-                  <td class="text-center num" th:text="${detail.jumlah != null ? detail.jumlah : '-'}">0</td>
-                  <td class="text-end num fw-semibold" th:text="${detail.subtotal != null ? 'Rp ' + #numbers.formatDecimal(detail.subtotal, 0, 'POINT', 0, 'COMMA') : '-'}">Rp 0</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <div th:if="${pesanan.details == null or pesanan.details.isEmpty()}" class="text-muted">-</div>
-        </div>
+        <div class="detail-row-val fw-semibold" th:text="${pesanan.menu != null ? pesanan.menu.nama + ' (Rp ' + #numbers.formatDecimal(pesanan.menu.harga, 0, 'POINT', 0, 'COMMA') + ')' : '-'}">-</div>
 
-        <div class="detail-row-key">Jumlah Porsi Total</div>
-        <div class="detail-row-val num" th:text="${pesanan.details != null ? pesanan.details.stream().mapToInt(d -> d.jumlah != null ? d.jumlah : 0).sum() : 0} + ' porsi'">0 porsi</div>
+        <div class="detail-row-key">Jumlah Porsi</div>
+        <div class="detail-row-val num" th:text="${pesanan.jumlah} + ' porsi'">2 porsi</div>
 
         <div class="detail-row-key">Total Harga</div>
         <div class="detail-row-val num display-font fs-4 fw-bold" style="color: var(--enamel);" th:text="'Rp ' + ${#numbers.formatDecimal(pesanan.totalHarga, 0, 'POINT', 0, 'COMMA')}">Rp 10.000</div>
@@ -105,16 +83,5 @@
 <div th:replace="~{fragments/layout :: mobileDrawer(${activePage})}"></div>
 <div th:replace="~{fragments/layout :: toast}"></div>
 <th:block th:replace="~{fragments/layout :: scripts}"></th:block>
-<script>
-  // Auto-open QRIS modal setelah pesanan berhasil dibuat
-  document.addEventListener('DOMContentLoaded', function() {
-    const urlParams = new URLSearchParams(window.location.search);
-    const showQris = urlParams.get('showQris');
-    if (showQris === 'true') {
-      const qrisModal = new bootstrap.Modal(document.getElementById('modalQris'));
-      qrisModal.show();
-    }
-  });
-</script>
 </body>
 </html>

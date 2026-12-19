@@ -56,20 +56,16 @@ public class PesananDineInProcess extends BaseProcess {
         }
     }
 
-    public PesananDineIn savePesananDineIn(PesananDineIn pesanan) throws Exception {
+    public Status savePesananDineIn(PesananDineIn pesanan) throws Exception {
         String url = backendUrl + "/pesanan-dine-in/add";
         HttpEntity<PesananDineIn> entity = new HttpEntity<>(pesanan, jsonHeaders());
         try {
-            ResponseEntity<ApiResponse<PesananDineIn>> response = restTemplate.exchange(
+            ResponseEntity<Status> response = restTemplate.exchange(
                     url,
                     HttpMethod.POST,
                     entity,
-                    new ParameterizedTypeReference<ApiResponse<PesananDineIn>>() {
-                    });
-            if (response.getBody() != null && response.getBody().getData() != null) {
-                return response.getBody().getData();
-            }
-            throw new ServiceException("Pesanan tidak berhasil disimpan di backend");
+                    Status.class);
+            return response.getBody();
         } catch (HttpClientErrorException | HttpServerErrorException he) {
             throw toServiceException(he);
         }

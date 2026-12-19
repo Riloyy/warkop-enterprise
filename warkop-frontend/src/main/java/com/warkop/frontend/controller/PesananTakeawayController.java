@@ -1,6 +1,7 @@
 package com.warkop.frontend.controller;
 
 import com.warkop.frontend.exception.ServiceException;
+import com.warkop.frontend.model.GabunganPesanan;
 import com.warkop.frontend.model.Menu;
 import com.warkop.frontend.model.PesananTakeaway;
 import com.warkop.frontend.model.Status;
@@ -20,10 +21,13 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.LocalDate;
 import java.util.Collections;
+import java.util.List;
 
 @Controller
 @RequestMapping("/pesanan-takeaway")
 public class PesananTakeawayController {
+
+    private static final String STATUS_BELUM_LUNAS = "BELUM_LUNAS";
 
     @Autowired
     private PesananTakeawayProcess pesananTakeawayProcess;
@@ -38,18 +42,74 @@ public class PesananTakeawayController {
     private MenuProcess menuProcess;
 
     @GetMapping({"", "/"})
-    public String getAllPesananTakeaway(Model model) {
+    public String getAllPesananTakeaway(Model model,
+                                     @RequestParam(required = false) Long openQrisId) {
         model.addAttribute("activePage", "takeaway");
         try {
-            model.addAttribute("pesanans", pesananTakeawayProcess.getAllPesananTakeaway());
+            List<PesananTakeaway> raw = pesananTakeawayProcess.getAllPesananTakeaway();
+            // Gabungkan baris yang memiliki pelanggan, karyawan, tanggal, dan context sama
+            List<GabunganPesanan> gabung = gabungBarisTakeaway(raw);
+            model.addAttribute("pesanansGabungan", gabung);
+            // Jika ada openQrisId, ambil detail pesanan untuk trigger modal
+            if (openQrisId != null) {
+                PesananTakeaway detail = pesananTakeawayProcess.getPesananTakeawayById(openQrisId);
+                model.addAttribute("openQrisPesanan", detail);
+            }
         } catch (ServiceException se) {
-            model.addAttribute("pesanans", Collections.emptyList());
+            model.addAttribute("pesanansGabungan", Collections.emptyList());
             model.addAttribute("backendError", se.getMessage());
+        } catch (RuntimeException re) {
+            model.addAttribute("pesanansGabungan", Collections.emptyList());
+            model.addAttribute("backendError", "Error saat memproses data: " + re.getMessage());
         } catch (Exception e) {
-            model.addAttribute("pesanans", Collections.emptyList());
+            model.addAttribute("pesanansGabungan", Collections.emptyList());
             model.addAttribute("backendError", "Tidak dapat memuat data pesanan takeaway dari server backend.");
         }
         return "takeaway/showAll";
+    }
+
+    /**
+     * Menggabungkan daftar PesananTakeaway berdasarkan kunci:
+     * pelanggan.id | karyawan.id | tanggalPesanan | metodeAmbil.
+     * Setiap grup menjadi satu GabunganPesanan.
+     */
+    private List<GabunganPesanan> gabungBarisTakeaway(List<PesananTakeaway> raw) {
+        if (raw == null || raw.isEmpty()) return Collections.emptyList();
+        java.util.Map<String, GabunganPesanan> map = new java.util.LinkedHashMap<>();
+        for (PesananTakeaway p : raw) {
+            // kunci gabungan: pelanggan + karyawan + tanggal + metode
+            String key = (p.getPelanggan() != null ? p.getPelanggan().getId() : "-") + "|"
+                    + (p.getKaryawan() != null ? p.getKaryawan().getId() : "-") + "|"
+                    + p.getTanggalPesanan() + "|"
+                    + (p.getMetodeAmbil() != null ? p.getMetodeAmbil() : "ambil");
+            int qty = p.getJumlah() != null ? p.getJumlah() : 1;
+            String menuName = p.getMenu() != null ? p.getMenu().getNama() : null;
+            GabunganPesanan g = map.get(key);
+            if (g == null) {
+                GabunganPesanan gbaru = new GabunganPesanan();
+                gbaru.setId(p.getId());
+                gbaru.setNomorPesanan(p.getNomorPesanan());
+                gbaru.setTanggalPesanan(p.getTanggalPesanan());
+                gbaru.setPelangganNama(p.getPelanggan() != null ? p.getPelanggan().getNama() : "-");
+                gbaru.setKaryawanNama(p.getKaryawan() != null ? p.getKaryawan().getNama() : "-");
+                gbaru.setContextValue(p.getMetodeAmbil() != null ? p.getMetodeAmbil() : "-");
+                gbaru.addMenu(menuName, qty);
+                gbaru.setJumlahTotal(qty);
+                gbaru.setTotalHargaTotal(p.getTotalHarga() != null ? p.getTotalHarga() : 0.0);
+                gbaru.setStatusPembayaran(p.getStatusPembayaran() != null ? p.getStatusPembayaran() : "BELUM_LUNAS");
+                map.put(key, gbaru);
+            } else {
+                // gabungkan menu, jumlah, total
+                g.addMenu(menuName, qty);
+                g.setJumlahTotal(g.getJumlahTotal() + qty);
+                g.setTotalHargaTotal(g.getTotalHargaTotal() + (p.getTotalHarga() != null ? p.getTotalHarga() : 0.0));
+                // status: jika ada LUNAS, tampil LUNAS
+                if ("LUNAS".equals(p.getStatusPembayaran())) {
+                    g.setStatusPembayaran("LUNAS");
+                }
+            }
+        }
+        return new java.util.ArrayList<>(map.values());
     }
 
     @GetMapping("/add")
@@ -75,7 +135,8 @@ public class PesananTakeawayController {
     public String addPesananTakeaway(@ModelAttribute PesananTakeaway pesanan,
                                      @RequestParam(required = false) String pelangganNama,
                                      @RequestParam(required = false) String cartItems,
-                                     RedirectAttributes redirectAttributes) {
+                                     RedirectAttributes redirectAttributes,
+                                     @RequestParam(required = false, defaultValue = "1") int jumlah) {
         try {
             // Pelanggan: ketik nama saja; yang belum ada dibuat otomatis ke daftar pelanggan.
             if (pelangganNama != null && !pelangganNama.isBlank()) {
@@ -97,39 +158,29 @@ public class PesananTakeawayController {
                 throw new ServiceException("Pilih minimal 1 menu terlebih dahulu dengan mengeklik kartu menu di panel samping");
             }
 
-            int sukses = 0;
-            java.util.List<String> gagal = new java.util.ArrayList<>();
-            for (PesananFormHelper.CartItem item : items) {
-                PesananTakeaway satu = new PesananTakeaway();
-                satu.setPelanggan(pesanan.getPelanggan());
-                satu.setKaryawan(pesanan.getKaryawan());
-                Menu menu = new Menu();
-                menu.setId(item.getMenuId());
-                satu.setMenu(menu);
-                satu.setMetodeAmbil(pesanan.getMetodeAmbil());
-                satu.setCatatan(pesanan.getCatatan());
-                satu.setTanggalPesanan(LocalDate.now());
-                satu.setJumlah(item.getJumlah());
-                try {
-                    pesananTakeawayProcess.savePesananTakeaway(satu);
-                    sukses++;
-                } catch (ServiceException se) {
-                    gagal.add(se.getMessage());
-                }
-            }
-            if (gagal.isEmpty()) {
-                redirectAttributes.addFlashAttribute("toastMessage",
-                        sukses + " pesanan Takeaway berhasil dibuat untuk hari ini");
-                redirectAttributes.addFlashAttribute("toastType", "success");
-            } else if (sukses > 0) {
-                redirectAttributes.addFlashAttribute("toastMessage",
-                        sukses + " pesanan berhasil dibuat. Gagal: " + String.join("; ", gagal));
-                redirectAttributes.addFlashAttribute("toastType", "failed");
-            } else {
-                throw new ServiceException(String.join("; ", gagal));
-            }
+            // Buat SATU pesanan gabungan (model backend: 1 pesanan = 1 menu referensi).
+            PesananTakeaway gabungan = new PesananTakeaway();
+            gabungan.setPelanggan(pesanan.getPelanggan());
+            gabungan.setKaryawan(pesanan.getKaryawan());
+            gabungan.setMetodeAmbil(pesanan.getMetodeAmbil());
+            gabungan.setCatatan(pesanan.getCatatan());
+            gabungan.setTanggalPesanan(LocalDate.now());
+            gabungan.setStatusPembayaran(STATUS_BELUM_LUNAS);
+            PesananFormHelper.CartItem first = items.get(0);
+            Menu menu = new Menu();
+            menu.setId(first.getMenuId());
+            gabungan.setMenu(menu);
+            gabungan.setJumlah(jumlah > 0 ? jumlah : first.getJumlah());
+
+            pesananTakeawayProcess.savePesananTakeaway(gabungan);
+            redirectAttributes.addFlashAttribute("toastMessage",
+                    "Pesanan Takeaway berhasil dibuat untuk hari ini");
+            redirectAttributes.addFlashAttribute("toastType", "success");
         } catch (ServiceException se) {
-            redirectAttributes.addFlashAttribute("toastMessage", se.getMessage());
+            redirectAttributes.addFlashAttribute("toastMessage", "Gagal menyimpan pesanan: " + se.getMessage());
+            redirectAttributes.addFlashAttribute("toastType", "failed");
+        } catch (RuntimeException re) {
+            redirectAttributes.addFlashAttribute("toastMessage", "Terjadi kesalahan: " + re.getMessage());
             redirectAttributes.addFlashAttribute("toastType", "failed");
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("toastMessage", "Terjadi gangguan pada server backend.");

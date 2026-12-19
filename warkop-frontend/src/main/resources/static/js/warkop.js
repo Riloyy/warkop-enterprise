@@ -160,15 +160,100 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
 
+    // --- Konfirmasi QRIS (timer 5 menit) sebelum pesanan disimpan ---
     const form = document.getElementById('pesananForm');
+    const confirmModalEl = document.getElementById('modalQrisKonfirmasi');
+    let confirmed = false;
+    let countdownTimer = null;
+    let remainingSeconds = 300;
+
+    const setConfirmText = (id, text) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = text;
+    };
+
+    const renderCountdown = () => {
+      const safe = Math.max(remainingSeconds, 0);
+      const m = String(Math.floor(safe / 60)).padStart(2, '0');
+      const s = String(safe % 60).padStart(2, '0');
+      setConfirmText('qrisCountdown', m + ':' + s);
+      const expired = remainingSeconds <= 0;
+      const okBtn = document.getElementById('qrisBerhasilBtn');
+      const expiredText = document.getElementById('qrisExpiredText');
+      if (okBtn) okBtn.disabled = expired;
+      if (expiredText) expiredText.hidden = !expired;
+    };
+
+    const startCountdown = () => {
+      if (countdownTimer) clearInterval(countdownTimer);
+      remainingSeconds = 300;
+      renderCountdown();
+      countdownTimer = setInterval(() => {
+        remainingSeconds -= 1;
+        renderCountdown();
+        if (remainingSeconds <= 0) clearInterval(countdownTimer);
+      }, 1000);
+    };
+
+    const stopCountdown = () => {
+      if (countdownTimer) clearInterval(countdownTimer);
+      countdownTimer = null;
+    };
+
+    const openQrisConfirm = () => {
+      const total = cartTotal();
+      const menuLabel = [...cart.values()].map((i) => i.nama + ' x ' + i.jumlah).join(', ');
+      const draftNumber = 'DRAFT-' + String(Date.now()).slice(-8);
+      setConfirmText('qrisConfirmTotal', formatRupiah(total));
+      setConfirmText('qrisConfirmMenu', menuLabel || '-');
+      const qrBox = document.getElementById('qrisConfirmSvg');
+      if (qrBox && window.warkopQris) {
+        window.warkopQris.render(qrBox, window.warkopQris.payload(draftNumber, total));
+      }
+      startCountdown();
+      if (confirmModalEl && typeof bootstrap !== 'undefined') {
+        bootstrap.Modal.getOrCreateInstance(confirmModalEl).show();
+      }
+    };
+
     if (form) {
       form.addEventListener('submit', (event) => {
+        if (confirmed) return;
+        event.preventDefault();
         if (cart.size === 0) {
-          event.preventDefault();
           alert('Pilih minimal 1 menu terlebih dahulu dengan mengeklik kartu menu di panel samping.');
           document.getElementById('menuCards')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          return;
         }
+        openQrisConfirm();
       });
+    }
+
+    document.getElementById('qrisBerhasilBtn')?.addEventListener('click', () => {
+      confirmed = true;
+      stopCountdown();
+      if (confirmModalEl) bootstrap.Modal.getOrCreateInstance(confirmModalEl).hide();
+      form.submit();
+    });
+
+    document.getElementById('qrisUbahBtn')?.addEventListener('click', () => {
+      // Kembali ke form dengan data terakhir (tidak diubah).
+      stopCountdown();
+      if (confirmModalEl) bootstrap.Modal.getOrCreateInstance(confirmModalEl).hide();
+    });
+
+    document.getElementById('qrisBatalBtn')?.addEventListener('click', () => {
+      // Dianggap batal: form dikosongkan lagi.
+      stopCountdown();
+      if (confirmModalEl) bootstrap.Modal.getOrCreateInstance(confirmModalEl).hide();
+      form.reset();
+      cart.clear();
+      renderCart();
+      syncOrderSlip();
+    });
+
+    if (confirmModalEl) {
+      confirmModalEl.addEventListener('hidden.bs.modal', stopCountdown);
     }
   }
 
