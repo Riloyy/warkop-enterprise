@@ -7,9 +7,10 @@ const TIERS = [
     items: [
       { name: 'dashboard.html', meta: 'Ringkasan omzet, rincian Member/Non-Member & 6 terbaru', file: 'warkop-frontend/src/main/resources/templates/dashboard.html' },
       { name: 'pelanggan/showAll.html', meta: '2 Tab terpisah: Member vs Non-Member + Jadikan Member', file: 'warkop-frontend/src/main/resources/templates/pelanggan/showAll.html' },
-      { name: 'dinein/add.html & showAll.html', meta: 'Form multi-menu cart, QRIS 5 menit & daftar transaksi', file: 'warkop-frontend/src/main/resources/templates/dinein/add.html' },
-      { name: 'takeaway/add.html & showAll.html', meta: 'Form multi-menu Takeaway, QRIS 5 menit & daftar transaksi', file: 'warkop-frontend/src/main/resources/templates/takeaway/add.html' },
-      { name: 'struk/print.html & qris.js', meta: 'Struk termal 80mm multi-menu + QRIS EMVCo CRC-16', file: 'warkop-frontend/src/main/resources/templates/struk/print.html' },
+      { name: 'dinein/add.html & showAll.html', meta: 'Multi-menu cart, bayar Tunai/QRIS/Transfer/Bayar Nanti & daftar', file: 'warkop-frontend/src/main/resources/templates/dinein/add.html' },
+      { name: 'takeaway/add.html & showAll.html', meta: 'Multi-menu Takeaway, bayar multi-metode & daftar transaksi', file: 'warkop-frontend/src/main/resources/templates/takeaway/add.html' },
+      { name: 'pembayaran/showAll.html & detail.html', meta: 'Riwayat pembayaran (PAY-...) + rekap Tunai/QRIS/Transfer', file: 'warkop-frontend/src/main/resources/templates/pembayaran/showAll.html' },
+      { name: 'struk/print.html & qris.js', meta: 'Struk 80mm multi-menu, metode bayar, kembalian & QRIS EMVCo', file: 'warkop-frontend/src/main/resources/templates/struk/print.html' },
     ],
   },
   {
@@ -20,6 +21,7 @@ const TIERS = [
       { name: 'PelangganController', meta: 'Pisah Tab Member/Non-Member, Tambah Member & Upgrade', file: 'warkop-frontend/src/main/java/com/warkop/frontend/controller/PelangganController.java' },
       { name: 'PesananFormHelper', meta: 'Auto-create pelanggan baru sebagai NON_MEMBER & parse cart', file: 'warkop-frontend/src/main/java/com/warkop/frontend/controller/PesananFormHelper.java' },
       { name: 'PesananDineInController', meta: 'Header–detail multi-menu, auto LUNAS, /struk & /bayar', file: 'warkop-frontend/src/main/java/com/warkop/frontend/controller/PesananDineInController.java' },
+      { name: 'PembayaranController', meta: 'GET /pembayaran/ -> rekap metode & riwayat bukti bayar', file: 'warkop-frontend/src/main/java/com/warkop/frontend/controller/PembayaranController.java' },
       { name: 'PesananTakeawayController', meta: 'Header–detail multi-menu, auto LUNAS, /struk & /bayar', file: 'warkop-frontend/src/main/java/com/warkop/frontend/controller/PesananTakeawayController.java' },
     ],
   },
@@ -31,18 +33,19 @@ const TIERS = [
       { name: 'Menu / Karyawan Service', meta: 'Validasi master + proteksi hapus FK (400)', file: 'src/main/java/com/warkop/service/MenuService.java' },
       { name: 'PesananDineInService', meta: 'Multi-menu details, stok per item, DI-..., LUNAS, ID DESC', file: 'src/main/java/com/warkop/service/PesananDineInService.java' },
       { name: 'PesananTakeawayService', meta: 'Multi-menu details, stok per item, TA-..., LUNAS, ID DESC', file: 'src/main/java/com/warkop/service/PesananTakeawayService.java' },
+      { name: 'PembayaranService', meta: 'Catat otomatis PAY-... + waktu_bayar saat pesanan Lunas', file: 'src/main/java/com/warkop/service/PembayaranService.java' },
       { name: 'GlobalExceptionHandler', meta: 'Respon Status JSON konsisten (200 / 400)', file: 'src/main/java/com/warkop/exception/GlobalExceptionHandler.java' },
     ],
   },
   {
-    title: '4. MYSQL db_warkop (7 TABEL)',
+    title: '4. MYSQL db_warkop (8 TABEL)',
     color: 'var(--sage)',
     items: [
       { name: 'menu & karyawan (Master)', meta: 'menu (harga, stok) & karyawan (jabatan, gaji)', file: 'src/main/java/com/warkop/entity/Menu.java' },
       { name: 'pelanggan (Master)', meta: 'id, nama, no_hp, alamat, tanggal_daftar, tipe_pelanggan', file: 'src/main/java/com/warkop/entity/Pelanggan.java' },
       { name: 'pesanan_dine_in + detail', meta: 'Header DI-... + @OneToMany pesanan_dine_in_detail', file: 'src/main/java/com/warkop/entity/PesananDineIn.java' },
       { name: 'pesanan_takeaway + detail', meta: 'Header TA-... + @OneToMany pesanan_takeaway_detail', file: 'src/main/java/com/warkop/entity/PesananTakeaway.java' },
-      { name: 'seed.sql', meta: 'Data contoh 8 Menu, 5 Member, 4 Karyawan, 10 Transaksi + detail', file: 'seed.sql' },
+      { name: 'pembayaran (Riwayat Bayar)', meta: 'PAY-..., metode, total, uang_bayar, kembalian, waktu_bayar', file: 'src/main/java/com/warkop/entity/Pembayaran.java' },
     ],
   },
 ];
@@ -67,6 +70,6 @@ export function mountMap(app, container) {
                 h('div', { class: 'mc-meta' }, it.meta)))))))
   );
 
-  app.setStatus({ mode: 'map', b: 'warkop-enterprise', c: '4 layer · 27 endpoint · 7 tabel MySQL', y: 'MAP' });
+  app.setStatus({ mode: 'map', b: 'warkop-enterprise', c: '4 layer · 30 endpoint · 8 tabel MySQL', y: 'MAP' });
   return {};
 }

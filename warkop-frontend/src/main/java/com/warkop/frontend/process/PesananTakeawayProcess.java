@@ -13,7 +13,9 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
 
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class PesananTakeawayProcess extends BaseProcess {
@@ -87,8 +89,17 @@ public class PesananTakeawayProcess extends BaseProcess {
     }
 
     public Status bayarPesananTakeaway(Long id) throws Exception {
+        return bayarPesananTakeaway(id, "QRIS", null);
+    }
+
+    public Status bayarPesananTakeaway(Long id, String metodePembayaran, Double uangBayar) throws Exception {
         String url = backendUrl + "/pesanan-takeaway/bayar/" + id;
-        HttpEntity<?> entity = new HttpEntity<>(jsonHeaders());
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("metodePembayaran", metodePembayaran != null && !metodePembayaran.isBlank() ? metodePembayaran : "QRIS");
+        if (uangBayar != null) {
+            payload.put("uangBayar", uangBayar);
+        }
+        HttpEntity<Map<String, Object>> entity = new HttpEntity<>(payload, jsonHeaders());
         try {
             ResponseEntity<Status> response = restTemplate.exchange(
                     url,

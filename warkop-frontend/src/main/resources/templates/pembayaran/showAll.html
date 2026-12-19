@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Riwayat Pembayaran')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar(${activePage})}"></header>
+
+<section class="page-header-band">
+  <div class="page-header-inner">
+    <div>
+      <h1 class="page-title">Riwayat Pembayaran</h1>
+      <p class="page-subtitle">Catatan terpusat seluruh pembayaran Lunas (Tunai, QRIS, dan Transfer Bank) dari pesanan Dine-In maupun Takeaway</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a th:href="@{/pesanan-dine-in/}" class="btn btn-paper">Daftar Dine-In</a>
+      <a th:href="@{/pesanan-takeaway/}" class="btn btn-paper">Daftar Takeaway</a>
+    </div>
+  </div>
+</section>
+
+<main class="page-shell">
+  <div th:replace="~{fragments/layout :: backendErrorAlert}"></div>
+
+  <!-- Ringkasan Pemasukan per Metode -->
+  <div class="pay-summary-grid">
+    <div class="pay-summary-card highlight">
+      <span class="psc-label">Total Uang Masuk</span>
+      <span class="psc-value num" th:text="'Rp ' + ${#numbers.formatDecimal(totalSemua, 0, 'POINT', 0, 'COMMA')}">Rp 0</span>
+      <span class="psc-meta" th:text="${totalCount} + ' transaksi berhasil'">0 transaksi berhasil</span>
+    </div>
+    <div class="pay-summary-card">
+      <span class="psc-label">Tunai (Cash)</span>
+      <span class="psc-value num" th:text="'Rp ' + ${#numbers.formatDecimal(totalTunai, 0, 'POINT', 0, 'COMMA')}">Rp 0</span>
+      <span class="psc-meta" th:text="${countTunai} + ' pembayaran'">0 pembayaran</span>
+    </div>
+    <div class="pay-summary-card">
+      <span class="psc-label">QRIS</span>
+      <span class="psc-value num" th:text="'Rp ' + ${#numbers.formatDecimal(totalQris, 0, 'POINT', 0, 'COMMA')}">Rp 0</span>
+      <span class="psc-meta" th:text="${countQris} + ' pembayaran'">0 pembayaran</span>
+    </div>
+    <div class="pay-summary-card">
+      <span class="psc-label">Transfer Bank</span>
+      <span class="psc-value num" th:text="'Rp ' + ${#numbers.formatDecimal(totalTransfer, 0, 'POINT', 0, 'COMMA')}">Rp 0</span>
+      <span class="psc-meta" th:text="${countTransfer} + ' pembayaran'">0 pembayaran</span>
+    </div>
+  </div>
+
+  <!-- Filter Metode Pembayaran -->
+  <div class="pelanggan-tabs" role="navigation" aria-label="Filter metode pembayaran">
+    <a th:href="@{/pembayaran/(metode='SEMUA')}"
+       class="pelanggan-tab-btn text-decoration-none"
+       th:classappend="${activeFilter == 'SEMUA'} ? ' active'">
+      <span>Semua</span>
+      <span class="pelanggan-tab-count num" th:text="${totalCount}">0</span>
+    </a>
+    <a th:href="@{/pembayaran/(metode='TUNAI')}"
+       class="pelanggan-tab-btn text-decoration-none"
+       th:classappend="${activeFilter == 'TUNAI'} ? ' active'">
+      <span>Tunai</span>
+      <span class="pelanggan-tab-count num" th:text="${countTunai}">0</span>
+    </a>
+    <a th:href="@{/pembayaran/(metode='QRIS')}"
+       class="pelanggan-tab-btn text-decoration-none"
+       th:classappend="${activeFilter == 'QRIS'} ? ' active'">
+      <span>QRIS</span>
+      <span class="pelanggan-tab-count num" th:text="${countQris}">0</span>
+    </a>
+    <a th:href="@{/pembayaran/(metode='TRANSFER')}"
+       class="pelanggan-tab-btn text-decoration-none"
+       th:classappend="${activeFilter == 'TRANSFER'} ? ' active'">
+      <span>Transfer Bank</span>
+      <span class="pelanggan-tab-count num" th:text="${countTransfer}">0</span>
+    </a>
+  </div>
+
+  <div class="ledger-panel">
+    <div class="ledger-panel-header">
+      <h2 class="ledger-panel-title">Daftar Pembayaran Tercatat (<span th:text="${#lists.size(pembayarans)}">0</span>)</h2>
+    </div>
+
+    <div class="table-responsive" th:if="${!#lists.isEmpty(pembayarans)}">
+      <table class="table table-ledger">
+        <thead>
+          <tr>
+            <th>Kode Bayar</th>
+            <th>Waktu Bayar</th>
+            <th>No. Pesanan</th>
+            <th>Jenis</th>
+            <th>Pelanggan</th>
+            <th>Metode</th>
+            <th class="text-end">Total</th>
+            <th class="text-end">Uang Bayar</th>
+            <th class="text-end">Kembalian</th>
+            <th>Status</th>
+            <th class="text-end">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="pay : ${pembayarans}">
+            <td class="mono fw-semibold text-nowrap" th:text="${pay.kodePembayaran}">PAY-19122026-1001</td>
+            <td class="num text-nowrap" th:text="${pay.waktuBayarFormatted}">19/12/2026 15:00</td>
+            <td class="mono text-nowrap">
+              <a th:href="@{${pay.pesananDetailUrl}}" class="fw-semibold text-decoration-none" style="color: var(--enamel);" th:text="${pay.nomorPesanan}">DI-001</a>
+            </td>
+            <td class="text-nowrap">
+              <span th:class="${pay.jenisPesanan == 'TAKEAWAY'} ? 'tag-kopi' : 'tag-enamel'" th:text="${pay.jenisLabel}">Dine-In</span>
+            </td>
+            <td th:text="${pay.namaPelanggan != null ? pay.namaPelanggan : '-'}">Budi</td>
+            <td class="text-nowrap"><span class="badge-member" th:text="${pay.metodeLabel}">QRIS</span></td>
+            <td class="text-end num fw-semibold text-nowrap" th:text="'Rp ' + ${#numbers.formatDecimal(pay.totalTagihan, 0, 'POINT', 0, 'COMMA')}">Rp 0</td>
+            <td class="text-end num text-nowrap" th:text="'Rp ' + ${#numbers.formatDecimal(pay.uangBayar, 0, 'POINT', 0, 'COMMA')}">Rp 0</td>
+            <td class="text-end num text-nowrap" th:text="'Rp ' + ${#numbers.formatDecimal(pay.kembalian != null ? pay.kembalian : 0, 0, 'POINT', 0, 'COMMA')}">Rp 0</td>
+            <td class="text-nowrap"><span class="qris-status-pill paid" th:text="${pay.status}">BERHASIL</span></td>
+            <td class="text-end text-nowrap">
+              <div class="row-actions">
+                <a th:href="@{/pembayaran/detail(id=${pay.id})}" class="row-action-btn">Bukti</a>
+                <a th:href="@{${pay.pesananStrukUrl}}" class="row-action-btn">Struk</a>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="empty-ledger" th:if="${#lists.isEmpty(pembayarans)}">
+      <h6>Belum ada riwayat pembayaran pada filter ini</h6>
+      <p class="mb-3">Setiap transaksi yang dibayar via Tunai, QRIS, atau Transfer Bank akan tercatat otomatis di sini.</p>
+      <a th:href="@{/pesanan-dine-in/add}" class="btn btn-enamel">Buat Pesanan Dine-In</a>
+    </div>
+  </div>
+</main>
+
+<div th:replace="~{fragments/layout :: mobileDrawer(${activePage})}"></div>
+<div th:replace="~{fragments/layout :: toast}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

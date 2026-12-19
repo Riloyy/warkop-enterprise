@@ -30,6 +30,7 @@
         <li class="warkop-nav-sep" aria-hidden="true"></li>
         <li><a th:href="@{/pesanan-dine-in/add}" class="warkop-nav-link" th:classappend="${activePage == 'dine-in'} ? ' active'">Dine-In</a></li>
         <li><a th:href="@{/pesanan-takeaway/add}" class="warkop-nav-link" th:classappend="${activePage == 'takeaway'} ? ' active'">Takeaway</a></li>
+        <li><a th:href="@{/pembayaran/}" class="warkop-nav-link" th:classappend="${activePage == 'pembayaran'} ? ' active'">Pembayaran</a></li>
       </ul>
     </nav>
 
@@ -54,6 +55,7 @@
     <hr class="border-white border-opacity-25 my-2" />
     <a th:href="@{/pesanan-dine-in/}" class="warkop-nav-link" th:classappend="${activePage == 'dine-in'} ? ' active'">Pesanan Dine-In</a>
     <a th:href="@{/pesanan-takeaway/}" class="warkop-nav-link" th:classappend="${activePage == 'takeaway'} ? ' active'">Pesanan Takeaway</a>
+    <a th:href="@{/pembayaran/}" class="warkop-nav-link" th:classappend="${activePage == 'pembayaran'} ? ' active'">Riwayat Pembayaran</a>
   </div>
 </div>
 
@@ -80,46 +82,119 @@
   <span th:text="${backendError}">Gagal menghubungi server backend.</span>
 </div>
 
-<!-- QRIS Payment Modal -->
+<!-- Multi-Method Payment Modal (untuk transaksi eksisting di Daftar & Detail) -->
 <div th:fragment="qrisModal" class="modal fade" id="modalQris" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered" style="max-width: 420px;">
+  <div class="modal-dialog modal-dialog-centered" style="max-width: 460px;">
     <div class="modal-content border-0 shadow">
       <div class="modal-header border-bottom-0 pb-0">
         <div>
-          <h5 class="modal-title display-font fw-bold">Pembayaran QRIS</h5>
-          <div class="small text-muted">Pindai QR dengan aplikasi e-wallet atau m-banking</div>
+          <h5 class="modal-title display-font fw-bold">Pembayaran Transaksi</h5>
+          <div class="small text-muted">Pilih metode pembayaran Tunai, QRIS, atau Transfer Bank</div>
         </div>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
       </div>
       <div class="modal-body pt-3">
-        <div class="qris-frame">
-          <div class="qris-frame-head">
-            <span class="qris-wordmark">
-              <span>QRIS</span>
-              <span class="qris-tag-badge" id="qrisOrderType">Dine-In</span>
-            </span>
-            <span class="mono small opacity-75">NMID: ID1026000123456</span>
+        <div class="border rounded p-2 px-3 bg-light small mb-3">
+          <div class="d-flex justify-content-between align-items-center">
+            <span class="mono fw-semibold" id="qrisOrderNumber">DI-001</span>
+            <span id="qrisPayStatus" class="qris-status-pill waiting">Menunggu pembayaran</span>
           </div>
-          <div class="p-3 text-center">
-            <div class="fw-bold">WARKOP NUSANTARA</div>
-            <div class="small text-muted mono" id="qrisOrderNumber">DI-001</div>
+          <div class="d-flex justify-content-between mt-1">
+            <span class="text-muted">Pelanggan (<span id="qrisOrderType">Dine-In</span>)</span>
+            <span class="fw-semibold" id="qrisCustomerName">-</span>
+          </div>
+          <div class="d-flex justify-content-between mt-1">
+            <span class="text-muted">Pesanan</span>
+            <span class="fw-semibold text-end" id="qrisMenuLabel">-</span>
+          </div>
+          <div class="d-flex justify-content-between align-items-baseline mt-2 pt-2 border-top">
+            <span class="fw-semibold">Total Tagihan</span>
+            <span id="qrisAmountDisplay" class="display-font fs-4 fw-bold num" style="color: var(--enamel);">Rp 0</span>
+          </div>
+        </div>
 
-            <div id="qrisModalSvg" class="qris-svg-box"></div>
-
-            <div class="small text-muted mb-1">Total Pembayaran</div>
-            <div id="qrisAmountDisplay" class="display-font fs-3 fw-bold num" style="color: var(--enamel);">Rp 0</div>
-            <div class="mt-2">
-              <span id="qrisPayStatus" class="qris-status-pill waiting">Menunggu pembayaran</span>
+        <!-- Ringkasan jika sudah LUNAS -->
+        <div id="modalPaidSummary" class="pay-panel-box mb-3" hidden>
+          <div class="d-flex justify-content-between small mb-1">
+            <span class="text-muted">Metode Pembayaran</span>
+            <strong id="modalPaidMethodLabel">QRIS</strong>
+          </div>
+          <div id="modalPaidCashRows" hidden>
+            <div class="d-flex justify-content-between small mb-1">
+              <span class="text-muted">Uang Diterima</span>
+              <span class="num fw-semibold" id="modalPaidAmountVal">Rp 0</span>
+            </div>
+            <div class="d-flex justify-content-between small">
+              <span class="text-muted">Kembalian</span>
+              <span class="num fw-bold" style="color: var(--kopi-susu);" id="modalPaidChangeVal">Rp 0</span>
             </div>
           </div>
-          <div class="border-top px-3 py-2 bg-light small">
-            <div class="d-flex justify-content-between">
-              <span class="text-muted">Pelanggan</span>
-              <span class="fw-semibold" id="qrisCustomerName">-</span>
+        </div>
+
+        <!-- Pilih metode saat BELUM_LUNAS -->
+        <div id="modalPaySelector">
+          <div class="pay-method-grid cols-3" role="tablist" aria-label="Pilih metode pembayaran">
+            <button type="button" class="pay-method-btn active" data-existing-method="TUNAI">
+              <span class="pm-title">Tunai</span>
+              <span class="pm-sub">Uang &amp; kembalian</span>
+            </button>
+            <button type="button" class="pay-method-btn" data-existing-method="QRIS">
+              <span class="pm-title">QRIS</span>
+              <span class="pm-sub">Scan e-wallet</span>
+            </button>
+            <button type="button" class="pay-method-btn" data-existing-method="TRANSFER">
+              <span class="pm-title">Transfer</span>
+              <span class="pm-sub">Rekening bank</span>
+            </button>
+          </div>
+
+          <!-- Panel Tunai -->
+          <div id="existingPanelTunai" class="pay-panel-box">
+            <label for="existingCashInput" class="form-label small fw-semibold mb-1">Uang Diterima (Rp)</label>
+            <input type="text" id="existingCashInput" class="form-control num fw-bold" inputmode="numeric" placeholder="Masukkan nominal uang..." autocomplete="off" />
+            <div class="quick-cash-row">
+              <button type="button" class="quick-cash-btn" data-existing-cash="exact">Uang Pas</button>
+              <button type="button" class="quick-cash-btn" data-existing-cash="20000">20.000</button>
+              <button type="button" class="quick-cash-btn" data-existing-cash="50000">50.000</button>
+              <button type="button" class="quick-cash-btn" data-existing-cash="100000">100.000</button>
             </div>
-            <div class="d-flex justify-content-between mt-1">
-              <span class="text-muted">Pesanan</span>
-              <span class="fw-semibold text-end" id="qrisMenuLabel">-</span>
+            <div id="existingChangeBox" class="cash-change-box">
+              <span class="small fw-semibold" id="existingChangeLabel">Kembalian</span>
+              <strong class="num fs-5" id="existingChangeValue">Rp 0</strong>
+            </div>
+          </div>
+
+          <!-- Panel QRIS -->
+          <div id="existingPanelQris" class="qris-frame" hidden>
+            <div class="qris-frame-head">
+              <span class="qris-wordmark"><span>QRIS</span></span>
+              <span class="mono small opacity-75">NMID: ID1026000123456</span>
+            </div>
+            <div class="p-3 text-center">
+              <div class="fw-bold">WARKOP NUSANTARA</div>
+              <div id="qrisModalSvg" class="qris-svg-box"></div>
+              <div class="small text-muted">Pindai QR dengan aplikasi e-wallet atau m-banking</div>
+            </div>
+          </div>
+
+          <!-- Panel Transfer Bank -->
+          <div id="existingPanelTransfer" class="pay-panel-box" hidden>
+            <div class="small text-muted mb-2">Transfer sesuai nominal tagihan ke rekening resmi berikut:</div>
+            <div class="bank-account-card">
+              <div>
+                <div class="fw-bold small">Bank BCA</div>
+                <div class="mono fw-semibold">1234-5678-90</div>
+                <div class="small text-muted">a.n. Warkop Nusantara</div>
+              </div>
+              <button type="button" class="quick-cash-btn" data-copy-text="1234567890">Salin</button>
+            </div>
+            <div class="bank-account-card">
+              <div>
+                <div class="fw-bold small">Bank Mandiri</div>
+                <div class="mono fw-semibold">1400-0987-6543-2</div>
+                <div class="small text-muted">a.n. Warkop Nusantara</div>
+              </div>
+              <button type="button" class="quick-cash-btn" data-copy-text="1400098765432">Salin</button>
             </div>
           </div>
         </div>
@@ -127,6 +202,8 @@
       <div class="modal-footer border-top-0 pt-0 d-flex justify-content-between">
         <form id="qrisPayForm" method="post" action="#" class="m-0">
           <input type="hidden" id="qrisOrderIdInput" name="id" />
+          <input type="hidden" id="qrisMethodInput" name="metodePembayaran" value="TUNAI" />
+          <input type="hidden" id="qrisCashAmountInput" name="uangBayar" value="" />
           <input type="hidden" id="qrisRedirectInput" name="redirectTo" />
           <button type="submit" id="qrisConfirmPaidBtn" class="btn btn-enamel">Konfirmasi Lunas</button>
         </form>
@@ -134,6 +211,113 @@
           <a id="qrisPrintBtn" href="#" class="btn btn-paper">Cetak Struk</a>
           <button type="button" class="btn btn-paper" data-bs-dismiss="modal">Tutup</button>
         </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Checkout Multi-Method Payment Modal (untuk form tambah Dine-In & Takeaway) -->
+<div th:fragment="checkoutPaymentModal" class="modal fade" id="modalQrisKonfirmasi" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" style="max-width: 460px;">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header border-bottom-0 pb-0">
+        <div>
+          <h5 class="modal-title display-font fw-bold">Pembayaran Pesanan</h5>
+          <div class="small text-muted">Pilih metode bayar sebelum menyimpan transaksi</div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+      </div>
+      <div class="modal-body pt-3">
+        <div class="border rounded p-2 px-3 bg-light mb-3">
+          <div class="d-flex justify-content-between align-items-baseline">
+            <span class="small text-muted fw-semibold">Total Pembayaran</span>
+            <span id="qrisConfirmTotal" class="display-font fs-3 fw-bold num" style="color: var(--enamel);">Rp 0</span>
+          </div>
+          <div id="qrisConfirmMenu" class="small text-muted mt-1">-</div>
+        </div>
+
+        <div class="pay-method-grid" role="tablist" aria-label="Pilih metode pembayaran checkout">
+          <button type="button" class="pay-method-btn active" data-checkout-method="TUNAI">
+            <span class="pm-title">Tunai (Cash)</span>
+            <span class="pm-sub">Hitung kembalian</span>
+          </button>
+          <button type="button" class="pay-method-btn" data-checkout-method="QRIS">
+            <span class="pm-title">QRIS</span>
+            <span class="pm-sub">Timer 5 menit</span>
+          </button>
+          <button type="button" class="pay-method-btn" data-checkout-method="TRANSFER">
+            <span class="pm-title">Transfer Bank</span>
+            <span class="pm-sub">BCA / Mandiri</span>
+          </button>
+          <button type="button" class="pay-method-btn" data-checkout-method="BAYAR_NANTI">
+            <span class="pm-title">Bayar Nanti</span>
+            <span class="pm-sub">Simpan Belum Lunas</span>
+          </button>
+        </div>
+
+        <!-- Panel Tunai -->
+        <div id="checkoutPanelTunai" class="pay-panel-box">
+          <label for="checkoutCashInput" class="form-label small fw-semibold mb-1">Uang Diterima (Rp)</label>
+          <input type="text" id="checkoutCashInput" class="form-control num fw-bold" inputmode="numeric" placeholder="Masukkan nominal uang..." autocomplete="off" />
+          <div class="quick-cash-row">
+            <button type="button" class="quick-cash-btn" data-checkout-cash="exact">Uang Pas</button>
+            <button type="button" class="quick-cash-btn" data-checkout-cash="20000">20.000</button>
+            <button type="button" class="quick-cash-btn" data-checkout-cash="50000">50.000</button>
+            <button type="button" class="quick-cash-btn" data-checkout-cash="100000">100.000</button>
+          </div>
+          <div id="checkoutChangeBox" class="cash-change-box">
+            <span class="small fw-semibold" id="checkoutChangeLabel">Kembalian</span>
+            <strong class="num fs-5" id="checkoutChangeValue">Rp 0</strong>
+          </div>
+        </div>
+
+        <!-- Panel QRIS -->
+        <div id="checkoutPanelQris" class="qris-frame" hidden>
+          <div class="qris-frame-head">
+            <span class="qris-wordmark"><span>QRIS</span></span>
+            <span class="mono small opacity-75">NMID: ID1026000123456</span>
+          </div>
+          <div class="p-3 text-center">
+            <div class="fw-bold">WARKOP NUSANTARA</div>
+            <div id="qrisConfirmSvg" class="qris-svg-box"></div>
+            <div class="mt-2">Sisa waktu bayar: <span id="qrisCountdown" class="fw-bold num">05:00</span></div>
+            <div id="qrisExpiredText" class="text-danger small mt-1" hidden>QRIS kedaluwarsa. Klik Ubah untuk memperbarui pesanan.</div>
+          </div>
+        </div>
+
+        <!-- Panel Transfer Bank -->
+        <div id="checkoutPanelTransfer" class="pay-panel-box" hidden>
+          <div class="small text-muted mb-2">Pastikan bukti transfer sesuai total tagihan ke salah satu rekening berikut:</div>
+          <div class="bank-account-card">
+            <div>
+              <div class="fw-bold small">Bank BCA</div>
+              <div class="mono fw-semibold">1234-5678-90</div>
+              <div class="small text-muted">a.n. Warkop Nusantara</div>
+            </div>
+            <button type="button" class="quick-cash-btn" data-copy-text="1234567890">Salin</button>
+          </div>
+          <div class="bank-account-card">
+            <div>
+              <div class="fw-bold small">Bank Mandiri</div>
+              <div class="mono fw-semibold">1400-0987-6543-2</div>
+              <div class="small text-muted">a.n. Warkop Nusantara</div>
+            </div>
+            <button type="button" class="quick-cash-btn" data-copy-text="1400098765432">Salin</button>
+          </div>
+        </div>
+
+        <!-- Panel Bayar Nanti -->
+        <div id="checkoutPanelBayarNanti" class="pay-panel-box" hidden>
+          <div class="fw-semibold mb-1">Simpan Pesanan sebagai Belum Lunas</div>
+          <div class="small text-muted">
+            Pesanan akan langsung masuk ke daftar transaksi dengan status <strong>Belum Lunas</strong>. Pembayaran (Tunai, QRIS, atau Transfer) dapat diselesaikan belakangan melalui tombol <strong>Bayar</strong> di Daftar Transaksi atau halaman Struk.
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer border-top-0 pt-0 d-flex justify-content-end gap-2">
+        <button type="button" id="qrisBerhasilBtn" class="btn btn-enamel">Bayar &amp; Simpan</button>
+        <button type="button" id="qrisUbahBtn" class="btn btn-paper">Ubah</button>
+        <button type="button" id="qrisBatalBtn" class="btn btn-danger">Batal</button>
       </div>
     </div>
   </div>

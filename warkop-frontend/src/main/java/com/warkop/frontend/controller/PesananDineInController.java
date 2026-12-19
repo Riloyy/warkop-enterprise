@@ -30,6 +30,7 @@ import java.util.List;
 public class PesananDineInController {
 
     private static final String STATUS_LUNAS = "LUNAS";
+    private static final String STATUS_BELUM_LUNAS = "BELUM_LUNAS";
 
     @Autowired
     private PesananDineInProcess pesananDineInProcess;
@@ -92,6 +93,8 @@ public class PesananDineInController {
     public String addPesananDineIn(@ModelAttribute PesananDineIn pesanan,
                                    @RequestParam(required = false) String pelangganNama,
                                    @RequestParam(required = false) String cartItems,
+                                   @RequestParam(required = false, defaultValue = "QRIS") String metodePembayaran,
+                                   @RequestParam(required = false) Double uangBayar,
                                    RedirectAttributes redirectAttributes) {
         try {
             // Pelanggan: ketik nama saja; yang belum ada dibuat otomatis sebagai NON_MEMBER.
@@ -117,8 +120,16 @@ public class PesananDineInController {
             baru.setNomorMeja(pesanan.getNomorMeja());
             baru.setCatatan(pesanan.getCatatan());
             baru.setTanggalPesanan(LocalDate.now());
-            // Konfirmasi "Berhasil" pada modal QRIS langsung mencatat status pembayaran LUNAS.
-            baru.setStatusPembayaran(STATUS_LUNAS);
+
+            String metode = metodePembayaran != null ? metodePembayaran.trim().toUpperCase() : "QRIS";
+            boolean bayarNanti = "BAYAR_NANTI".equals(metode);
+            if (bayarNanti) {
+                baru.setStatusPembayaran(STATUS_BELUM_LUNAS);
+            } else {
+                baru.setStatusPembayaran(STATUS_LUNAS);
+                baru.setMetodePembayaran(metode);
+                baru.setUangBayar(uangBayar);
+            }
 
             List<PesananDineInDetail> details = new ArrayList<>();
             int totalQty = 0;
@@ -133,8 +144,9 @@ public class PesananDineInController {
             baru.setJumlah(totalQty);
 
             pesananDineInProcess.savePesananDineIn(baru);
+            String statusNote = bayarNanti ? "Belum Lunas — bayar di kasir" : ("Lunas via " + baru.getMetodePembayaranLabel());
             redirectAttributes.addFlashAttribute("toastMessage",
-                    "Pesanan Dine-In berhasil dicatat (" + items.size() + " jenis menu, status Lunas)");
+                    "Pesanan Dine-In berhasil dicatat (" + items.size() + " jenis menu, " + statusNote + ")");
             redirectAttributes.addFlashAttribute("toastType", "success");
         } catch (ServiceException se) {
             redirectAttributes.addFlashAttribute("toastMessage", "Gagal menyimpan pesanan: " + se.getMessage());
@@ -253,10 +265,14 @@ public class PesananDineInController {
     @PostMapping("/bayar")
     public String bayarPesananDineIn(
             @RequestParam Long id,
+            @RequestParam(required = false) String metodePembayaran,
+            @RequestParam(required = false) Double uangBayar,
             @RequestParam(required = false) String redirectTo,
             RedirectAttributes redirectAttributes) {
         try {
-            Status status = pesananDineInProcess.bayarPesananDineIn(id);
+            Status status = (metodePembayaran == null && uangBayar == null)
+                    ? pesananDineInProcess.bayarPesananDineIn(id)
+                    : pesananDineInProcess.bayarPesananDineIn(id, metodePembayaran, uangBayar);
             redirectAttributes.addFlashAttribute("toastMessage",
                     status != null ? status.getResponseMessage() : "Pembayaran pesanan Dine-In dikonfirmasi Lunas");
             redirectAttributes.addFlashAttribute("toastType", "success");

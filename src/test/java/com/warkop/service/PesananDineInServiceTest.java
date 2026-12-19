@@ -190,4 +190,24 @@ class PesananDineInServiceTest {
         assertEquals(7, menu2.getStok());
         verify(pesananDineInRepository).save(req);
     }
+
+    @Test
+    void bayarTunaiShouldCalculateChangeAndRejectInsufficientCash() throws ServiceException {
+        PesananDineIn existing = new PesananDineIn();
+        existing.setId(20L);
+        existing.setNomorPesanan("DI-19122026-2020");
+        existing.setTotalHarga(24000.0);
+        existing.setStatusPembayaran("BELUM_LUNAS");
+        when(pesananDineInRepository.findById(20L)).thenReturn(Optional.of(existing));
+
+        ServiceException ex = assertThrows(ServiceException.class,
+                () -> service.bayarPesananDineIn(20L, "TUNAI", 10000.0));
+        assertTrue(ex.getMessage().contains("kurang"));
+
+        PesananDineIn paid = service.bayarPesananDineIn(20L, "TUNAI", 50000.0);
+        assertEquals("LUNAS", paid.getStatusPembayaran());
+        assertEquals("TUNAI", paid.getMetodePembayaran());
+        assertEquals(50000.0, paid.getUangBayar());
+        assertEquals(26000.0, paid.getKembalian());
+    }
 }

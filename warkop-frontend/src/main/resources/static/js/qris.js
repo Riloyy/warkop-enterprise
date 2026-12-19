@@ -71,11 +71,30 @@
     return 'Rp ' + Math.round(Number(amount) || 0).toLocaleString('id-ID');
   }
 
-  // Dipakai halaman form pemesanan untuk menampilkan QRIS sebelum pesanan disimpan.
+  function formatDigits(digits) {
+    if (!digits) return '';
+    return String(digits).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  }
+
+  function parseDigits(val) {
+    const clean = String(val || '').replace(/[^\d]/g, '').replace(/^0+(?=\d)/, '');
+    return clean ? Number(clean) : 0;
+  }
+
+  function methodLabel(code) {
+    const upper = String(code || 'QRIS').toUpperCase();
+    if (upper === 'TUNAI') return 'Tunai';
+    if (upper === 'TRANSFER') return 'Transfer Bank';
+    return 'QRIS';
+  }
+
+  // Dipakai halaman form pemesanan untuk menampilkan QRIS & utilitas format rupiah.
   window.warkopQris = {
     payload: buildQrisPayload,
     render: renderQrInto,
-    formatRupiah: formatRupiah
+    formatRupiah: formatRupiah,
+    formatDigits: formatDigits,
+    parseDigits: parseDigits
   };
 
   document.addEventListener('DOMContentLoaded', () => {
@@ -87,9 +106,105 @@
       renderQrInto(el, payload);
     });
 
-    // 2. QRIS Payment Modal handler (tersimpan permanen ke backend via form POST)
+    // 1b. Copy rekening helper buttons
+    document.addEventListener('click', (event) => {
+      const btn = event.target.closest('[data-copy-text]');
+      if (!btn) return;
+      const text = btn.getAttribute('data-copy-text') || '';
+      if (!text) return;
+      const orig = btn.textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          btn.textContent = 'Tersalin!';
+          setTimeout(() => { btn.textContent = orig; }, 1400);
+        }).catch(() => {});
+      }
+    });
+
+    // 2. Existing-Order Multi-Method Payment Modal handler (#modalQris)
     const modalQris = document.getElementById('modalQris');
     if (modalQris) {
+      let currentAmount = 0;
+      let currentMethod = 'TUNAI';
+      let isCurrentlyPaid = false;
+
+      const methodInput = modalQris.querySelector('#qrisMethodInput');
+      const cashHidden = modalQris.querySelector('#qrisCashAmountInput');
+      const cashInput = modalQris.querySelector('#existingCashInput');
+      const changeBox = modalQris.querySelector('#existingChangeBox');
+      const changeLabel = modalQris.querySelector('#existingChangeLabel');
+      const changeValue = modalQris.querySelector('#existingChangeValue');
+      const confirmBtn = modalQris.querySelector('#qrisConfirmPaidBtn');
+      const selectorWrap = modalQris.querySelector('#modalPaySelector');
+      const paidSummary = modalQris.querySelector('#modalPaidSummary');
+      const paidMethodLabel = modalQris.querySelector('#modalPaidMethodLabel');
+      const paidCashRows = modalQris.querySelector('#modalPaidCashRows');
+      const paidAmountVal = modalQris.querySelector('#modalPaidAmountVal');
+      const paidChangeVal = modalQris.querySelector('#modalPaidChangeVal');
+
+      const panelTunai = modalQris.querySelector('#existingPanelTunai');
+      const panelQris = modalQris.querySelector('#existingPanelQris');
+      const panelTransfer = modalQris.querySelector('#existingPanelTransfer');
+
+      const syncExistingCash = () => {
+        if (isCurrentlyPaid) return;
+        const cash = parseDigits(cashInput?.value || '');
+        if (cashInput) {
+          cashInput.value = cash > 0 ? formatDigits(String(cash)) : '';
+        }
+        if (cashHidden) {
+          cashHidden.value = currentMethod === 'TUNAI' && cash > 0 ? String(cash) : '';
+        }
+        if (currentMethod !== 'TUNAI') {
+          if (confirmBtn) confirmBtn.disabled = false;
+          return;
+        }
+        const diff = cash - currentAmount;
+        if (cash < currentAmount) {
+          if (changeBox) changeBox.classList.add('insufficient');
+          if (changeLabel) changeLabel.textContent = 'Uang kurang';
+          if (changeValue) changeValue.textContent = formatRupiah(Math.abs(diff));
+          if (confirmBtn) confirmBtn.disabled = true;
+        } else {
+          if (changeBox) changeBox.classList.remove('insufficient');
+          if (changeLabel) changeLabel.textContent = 'Kembalian';
+          if (changeValue) changeValue.textContent = formatRupiah(diff);
+          if (confirmBtn) confirmBtn.disabled = false;
+        }
+      };
+
+      const selectExistingMethod = (method) => {
+        currentMethod = method;
+        if (methodInput) methodInput.value = method;
+        modalQris.querySelectorAll('[data-existing-method]').forEach((b) => {
+          b.classList.toggle('active', b.getAttribute('data-existing-method') === method);
+        });
+        if (panelTunai) panelTunai.hidden = method !== 'TUNAI';
+        if (panelQris) panelQris.hidden = method !== 'QRIS';
+        if (panelTransfer) panelTransfer.hidden = method !== 'TRANSFER';
+        if (confirmBtn && !isCurrentlyPaid) {
+          confirmBtn.textContent = 'Konfirmasi Lunas (' + methodLabel(method) + ')';
+        }
+        syncExistingCash();
+      };
+
+      modalQris.querySelectorAll('[data-existing-method]').forEach((btn) => {
+        btn.addEventListener('click', () => selectExistingMethod(btn.getAttribute('data-existing-method') || 'TUNAI'));
+      });
+
+      if (cashInput) {
+        cashInput.addEventListener('input', syncExistingCash);
+      }
+
+      modalQris.querySelectorAll('[data-existing-cash]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const val = btn.getAttribute('data-existing-cash');
+          const num = val === 'exact' ? Math.round(currentAmount) : Number(val || 0);
+          if (cashInput) cashInput.value = formatDigits(String(num));
+          syncExistingCash();
+        });
+      });
+
       modalQris.addEventListener('show.bs.modal', (event) => {
         const trigger = event.relatedTarget;
         if (!trigger) return;
@@ -98,16 +213,21 @@
         const orderNumber = trigger.getAttribute('data-order-number') || '-';
         const customerName = trigger.getAttribute('data-customer-name') || '-';
         const menuLabel = trigger.getAttribute('data-menu-label') || '-';
-        const amount = trigger.getAttribute('data-amount') || '0';
+        const amount = Number(trigger.getAttribute('data-amount') || '0');
         const orderType = trigger.getAttribute('data-order-type') || 'Dine-In';
         const printUrl = trigger.getAttribute('data-print-url') || '#';
         const payUrl = trigger.getAttribute('data-pay-url') || '#';
         const redirectUrl = trigger.getAttribute('data-redirect-url') || '';
         const payStatus = (trigger.getAttribute('data-pay-status') || 'BELUM_LUNAS').toUpperCase();
+        const payMethod = (trigger.getAttribute('data-pay-method') || 'QRIS').toUpperCase();
+        const paidAmount = Number(trigger.getAttribute('data-paid-amount') || '0');
+        const changeAmount = Number(trigger.getAttribute('data-change-amount') || '0');
+
+        currentAmount = Math.round(amount || 0);
+        isCurrentlyPaid = payStatus === 'LUNAS';
 
         const qrContainer = modalQris.querySelector('#qrisModalSvg');
-        const payload = buildQrisPayload(orderNumber, amount);
-        renderQrInto(qrContainer, payload);
+        renderQrInto(qrContainer, buildQrisPayload(orderNumber, currentAmount));
 
         const setText = (sel, val) => {
           const node = modalQris.querySelector(sel);
@@ -118,12 +238,10 @@
         setText('#qrisCustomerName', customerName);
         setText('#qrisMenuLabel', menuLabel);
         setText('#qrisOrderType', orderType);
-        setText('#qrisAmountDisplay', formatRupiah(amount));
+        setText('#qrisAmountDisplay', formatRupiah(currentAmount));
 
         const printLink = modalQris.querySelector('#qrisPrintBtn');
-        if (printLink) {
-          printLink.setAttribute('href', printUrl);
-        }
+        if (printLink) printLink.setAttribute('href', printUrl);
 
         const payForm = modalQris.querySelector('#qrisPayForm');
         const idInput = modalQris.querySelector('#qrisOrderIdInput');
@@ -133,20 +251,81 @@
         if (redirectInput) redirectInput.value = redirectUrl;
 
         const statusBadge = modalQris.querySelector('#qrisPayStatus');
-        const confirmBtn = modalQris.querySelector('#qrisConfirmPaidBtn');
-        const isPaid = payStatus === 'LUNAS';
         if (statusBadge) {
-          statusBadge.textContent = isPaid ? 'Lunas (Tersimpan)' : 'Menunggu pembayaran';
-          statusBadge.className = isPaid ? 'qris-status-pill paid' : 'qris-status-pill waiting';
+          statusBadge.textContent = isCurrentlyPaid
+            ? 'Lunas (' + methodLabel(payMethod) + ')'
+            : 'Menunggu pembayaran';
+          statusBadge.className = isCurrentlyPaid ? 'qris-status-pill paid' : 'qris-status-pill waiting';
         }
-        if (confirmBtn) {
-          confirmBtn.disabled = isPaid;
-          confirmBtn.textContent = isPaid ? 'Sudah Lunas' : 'Konfirmasi Lunas';
+
+        if (isCurrentlyPaid) {
+          if (selectorWrap) selectorWrap.hidden = true;
+          if (paidSummary) paidSummary.hidden = false;
+          if (paidMethodLabel) paidMethodLabel.textContent = methodLabel(payMethod);
+          if (paidCashRows) paidCashRows.hidden = !(payMethod === 'TUNAI' && paidAmount > 0);
+          if (paidAmountVal) paidAmountVal.textContent = formatRupiah(paidAmount);
+          if (paidChangeVal) paidChangeVal.textContent = formatRupiah(changeAmount);
+          if (confirmBtn) {
+            confirmBtn.disabled = true;
+            confirmBtn.textContent = 'Sudah Lunas';
+          }
+        } else {
+          if (selectorWrap) selectorWrap.hidden = false;
+          if (paidSummary) paidSummary.hidden = true;
+          if (cashInput) cashInput.value = formatDigits(String(currentAmount));
+          selectExistingMethod('TUNAI');
         }
       });
     }
 
-    // 3. Dedicated receipt print button
+    // 3. Receipt page payment method selector (struk/print.html)
+    const receiptMethodSelect = document.getElementById('receiptMetodePembayaran');
+    const receiptCashWrap = document.getElementById('receiptCashWrap');
+    const receiptCashDisplay = document.getElementById('receiptCashDisplay');
+    const receiptCashHidden = document.getElementById('receiptCashHidden');
+    const receiptChangeText = document.getElementById('receiptChangeText');
+    const receiptPayBtn = document.getElementById('btnMarkPaidReceipt');
+    if (receiptMethodSelect && receiptPayBtn) {
+      const receiptTotal = Math.round(Number(receiptMethodSelect.getAttribute('data-total') || '0'));
+      const syncReceiptPay = () => {
+        const m = receiptMethodSelect.value;
+        const isTunai = m === 'TUNAI';
+        if (receiptCashWrap) receiptCashWrap.hidden = !isTunai;
+        if (!isTunai) {
+          if (receiptCashHidden) receiptCashHidden.value = '';
+          receiptPayBtn.disabled = false;
+          receiptPayBtn.textContent = 'Konfirmasi Lunas (' + methodLabel(m) + ')';
+          return;
+        }
+        const cash = parseDigits(receiptCashDisplay?.value || '');
+        if (receiptCashDisplay) receiptCashDisplay.value = cash > 0 ? formatDigits(String(cash)) : '';
+        if (receiptCashHidden) receiptCashHidden.value = cash > 0 ? String(cash) : '';
+        const diff = cash - receiptTotal;
+        if (cash < receiptTotal) {
+          if (receiptChangeText) {
+            receiptChangeText.textContent = 'Uang kurang ' + formatRupiah(Math.abs(diff));
+            receiptChangeText.className = 'small fw-semibold text-danger mt-1';
+          }
+          receiptPayBtn.disabled = true;
+        } else {
+          if (receiptChangeText) {
+            receiptChangeText.textContent = 'Kembalian: ' + formatRupiah(diff);
+            receiptChangeText.className = 'small fw-semibold mt-1';
+            receiptChangeText.style.color = 'var(--kopi-susu)';
+          }
+          receiptPayBtn.disabled = false;
+        }
+        receiptPayBtn.textContent = 'Konfirmasi Lunas (Tunai)';
+      };
+      receiptMethodSelect.addEventListener('change', syncReceiptPay);
+      receiptCashDisplay?.addEventListener('input', syncReceiptPay);
+      if (receiptCashDisplay && !receiptCashDisplay.value) {
+        receiptCashDisplay.value = formatDigits(String(receiptTotal));
+      }
+      syncReceiptPay();
+    }
+
+    // 4. Dedicated receipt print button
     const btnPrint = document.getElementById('btnPrintStruk');
     if (btnPrint) {
       btnPrint.addEventListener('click', () => {

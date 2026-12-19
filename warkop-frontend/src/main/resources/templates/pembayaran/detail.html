@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Bukti Pembayaran')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar(${activePage})}"></header>
+
+<section class="page-header-band">
+  <div class="page-header-inner">
+    <div>
+      <h1 class="page-title mono" th:text="${pembayaran.kodePembayaran}">PAY-19122026-1001</h1>
+      <p class="page-subtitle">Bukti pembayaran tercatat pada tabel pembayaran (db_warkop)</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a th:href="@{${pembayaran.pesananStrukUrl}}" class="btn btn-enamel">Cetak Struk 80mm</a>
+      <a th:href="@{${pembayaran.pesananDetailUrl}}" class="btn btn-paper">Lihat Pesanan</a>
+      <a th:href="@{/pembayaran/}" class="btn btn-paper">Kembali ke Riwayat</a>
+    </div>
+  </div>
+</section>
+
+<main class="page-shell">
+  <div class="ledger-panel detail-sheet" style="border-top: 4px solid var(--kopi-susu);">
+    <div class="ledger-panel-header">
+      <h2 class="ledger-panel-title">Rincian Bukti Pembayaran</h2>
+      <span class="qris-status-pill paid" th:text="${pembayaran.status}">BERHASIL</span>
+    </div>
+    <div class="ledger-panel-body pt-1">
+      <div class="detail-rows">
+        <div class="detail-row-key">Kode Pembayaran</div>
+        <div class="detail-row-val mono fw-semibold" th:text="${pembayaran.kodePembayaran}">PAY-001</div>
+
+        <div class="detail-row-key">Waktu Bayar</div>
+        <div class="detail-row-val num" th:text="${pembayaran.waktuBayarFormatted}">19/12/2026 15:00</div>
+
+        <div class="detail-row-key">Nomor Pesanan</div>
+        <div class="detail-row-val mono">
+          <a th:href="@{${pembayaran.pesananDetailUrl}}" class="fw-semibold text-decoration-none" style="color: var(--enamel);" th:text="${pembayaran.nomorPesanan}">DI-001</a>
+          <span th:class="${pembayaran.jenisPesanan == 'TAKEAWAY'} ? 'tag-kopi ms-2' : 'tag-enamel ms-2'" th:text="${pembayaran.jenisLabel}">Dine-In</span>
+        </div>
+
+        <div class="detail-row-key">Pelanggan</div>
+        <div class="detail-row-val fw-semibold" th:text="${pembayaran.namaPelanggan != null ? pembayaran.namaPelanggan : '-'}">-</div>
+
+        <div class="detail-row-key">Kasir / Karyawan</div>
+        <div class="detail-row-val" th:text="${pembayaran.namaKasir != null ? pembayaran.namaKasir : '-'}">-</div>
+
+        <div class="detail-row-key">Metode Pembayaran</div>
+        <div class="detail-row-val"><span class="badge-member" th:text="${pembayaran.metodeLabel}">Tunai</span></div>
+
+        <div class="detail-row-key">Total Tagihan</div>
+        <div class="detail-row-val num display-font fs-4 fw-bold" style="color: var(--enamel);" th:text="'Rp ' + ${#numbers.formatDecimal(pembayaran.totalTagihan, 0, 'POINT', 0, 'COMMA')}">Rp 0</div>
+
+        <div class="detail-row-key">Uang Diterima</div>
+        <div class="detail-row-val num fw-semibold" th:text="'Rp ' + ${#numbers.formatDecimal(pembayaran.uangBayar, 0, 'POINT', 0, 'COMMA')}">Rp 0</div>
+
+        <div class="detail-row-key">Kembalian</div>
+        <div class="detail-row-val num fw-bold" style="color: var(--kopi-susu);" th:text="'Rp ' + ${#numbers.formatDecimal(pembayaran.kembalian != null ? pembayaran.kembalian : 0, 0, 'POINT', 0, 'COMMA')}">Rp 0</div>
+
+        <div class="detail-row-key border-bottom-0">Keterangan</div>
+        <div class="detail-row-val border-bottom-0" th:text="${pembayaran.keterangan != null and !pembayaran.keterangan.isEmpty() ? pembayaran.keterangan : '-'}">-</div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div th:replace="~{fragments/layout :: mobileDrawer(${activePage})}"></div>
+<div th:replace="~{fragments/layout :: toast}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

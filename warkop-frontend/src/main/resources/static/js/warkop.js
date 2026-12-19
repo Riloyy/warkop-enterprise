@@ -191,16 +191,39 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
 
-    // --- Konfirmasi QRIS (timer 5 menit) sebelum pesanan baru disimpan ---
+    // --- Konfirmasi Pembayaran Multi-Metode (Tunai / QRIS 5 Menit / Transfer / Bayar Nanti) ---
     const form = document.getElementById('pesananForm');
     const confirmModalEl = document.getElementById('modalQrisKonfirmasi');
+    const checkoutMethodHidden = document.getElementById('checkoutMetodePembayaran');
+    const checkoutCashHidden = document.getElementById('checkoutUangBayar');
+    const checkoutCashInput = document.getElementById('checkoutCashInput');
+    const checkoutChangeBox = document.getElementById('checkoutChangeBox');
+    const checkoutChangeLabel = document.getElementById('checkoutChangeLabel');
+    const checkoutChangeValue = document.getElementById('checkoutChangeValue');
+    const okBtn = document.getElementById('qrisBerhasilBtn');
+    const panelTunai = document.getElementById('checkoutPanelTunai');
+    const panelQris = document.getElementById('checkoutPanelQris');
+    const panelTransfer = document.getElementById('checkoutPanelTransfer');
+    const panelBayarNanti = document.getElementById('checkoutPanelBayarNanti');
+
     let confirmed = false;
     let countdownTimer = null;
     let remainingSeconds = 300;
+    let selectedCheckoutMethod = 'TUNAI';
 
     const setConfirmText = (id, text) => {
       const el = document.getElementById(id);
       if (el) el.textContent = text;
+    };
+
+    const parseCashDigits = (val) => {
+      const clean = String(val || '').replace(/[^\d]/g, '').replace(/^0+(?=\d)/, '');
+      return clean ? Number(clean) : 0;
+    };
+
+    const stopCountdown = () => {
+      if (countdownTimer) clearInterval(countdownTimer);
+      countdownTimer = null;
     };
 
     const renderCountdown = () => {
@@ -209,10 +232,11 @@ document.addEventListener('DOMContentLoaded', () => {
       const s = String(safe % 60).padStart(2, '0');
       setConfirmText('qrisCountdown', m + ':' + s);
       const expired = remainingSeconds <= 0;
-      const okBtn = document.getElementById('qrisBerhasilBtn');
       const expiredText = document.getElementById('qrisExpiredText');
-      if (okBtn) okBtn.disabled = expired;
       if (expiredText) expiredText.hidden = !expired;
+      if (selectedCheckoutMethod === 'QRIS' && okBtn) {
+        okBtn.disabled = expired;
+      }
     };
 
     const startCountdown = () => {
@@ -226,22 +250,96 @@ document.addEventListener('DOMContentLoaded', () => {
       }, 1000);
     };
 
-    const stopCountdown = () => {
-      if (countdownTimer) clearInterval(countdownTimer);
-      countdownTimer = null;
+    const syncCheckoutCash = () => {
+      const total = Math.round(cartTotal());
+      const cash = parseCashDigits(checkoutCashInput?.value || '');
+      if (checkoutCashInput) {
+        checkoutCashInput.value = cash > 0 ? formatRupiahInput(String(cash)) : '';
+      }
+      if (checkoutCashHidden) {
+        checkoutCashHidden.value = selectedCheckoutMethod === 'TUNAI' && cash > 0 ? String(cash) : '';
+      }
+      if (selectedCheckoutMethod !== 'TUNAI') return;
+      const diff = cash - total;
+      if (cash < total) {
+        checkoutChangeBox?.classList.add('insufficient');
+        if (checkoutChangeLabel) checkoutChangeLabel.textContent = 'Uang kurang';
+        if (checkoutChangeValue) checkoutChangeValue.textContent = formatRupiah(Math.abs(diff));
+        if (okBtn) okBtn.disabled = true;
+      } else {
+        checkoutChangeBox?.classList.remove('insufficient');
+        if (checkoutChangeLabel) checkoutChangeLabel.textContent = 'Kembalian';
+        if (checkoutChangeValue) checkoutChangeValue.textContent = formatRupiah(diff);
+        if (okBtn) okBtn.disabled = false;
+      }
     };
 
+    const selectCheckoutMethod = (method) => {
+      selectedCheckoutMethod = method;
+      if (checkoutMethodHidden) checkoutMethodHidden.value = method;
+      confirmModalEl?.querySelectorAll('[data-checkout-method]').forEach((b) => {
+        b.classList.toggle('active', b.getAttribute('data-checkout-method') === method);
+      });
+      if (panelTunai) panelTunai.hidden = method !== 'TUNAI';
+      if (panelQris) panelQris.hidden = method !== 'QRIS';
+      if (panelTransfer) panelTransfer.hidden = method !== 'TRANSFER';
+      if (panelBayarNanti) panelBayarNanti.hidden = method !== 'BAYAR_NANTI';
+
+      if (method === 'QRIS') {
+        const total = cartTotal();
+        const draftNumber = 'DRAFT-' + String(Date.now()).slice(-8);
+        const qrBox = document.getElementById('qrisConfirmSvg');
+        if (qrBox && window.warkopQris) {
+          window.warkopQris.render(qrBox, window.warkopQris.payload(draftNumber, total));
+        }
+        startCountdown();
+        if (okBtn) {
+          okBtn.textContent = 'Berhasil (QRIS)';
+          okBtn.disabled = remainingSeconds <= 0;
+        }
+      } else {
+        stopCountdown();
+        if (method === 'TUNAI') {
+          if (okBtn) okBtn.textContent = 'Bayar Tunai & Simpan';
+          syncCheckoutCash();
+        } else if (method === 'TRANSFER') {
+          if (checkoutCashHidden) checkoutCashHidden.value = '';
+          if (okBtn) {
+            okBtn.textContent = 'Konfirmasi Transfer & Simpan';
+            okBtn.disabled = false;
+          }
+        } else {
+          if (checkoutCashHidden) checkoutCashHidden.value = '';
+          if (okBtn) {
+            okBtn.textContent = 'Simpan (Belum Lunas)';
+            okBtn.disabled = false;
+          }
+        }
+      }
+    };
+
+    confirmModalEl?.querySelectorAll('[data-checkout-method]').forEach((btn) => {
+      btn.addEventListener('click', () => selectCheckoutMethod(btn.getAttribute('data-checkout-method') || 'TUNAI'));
+    });
+
+    checkoutCashInput?.addEventListener('input', syncCheckoutCash);
+
+    confirmModalEl?.querySelectorAll('[data-checkout-cash]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const val = btn.getAttribute('data-checkout-cash');
+        const num = val === 'exact' ? Math.round(cartTotal()) : Number(val || 0);
+        if (checkoutCashInput) checkoutCashInput.value = formatRupiahInput(String(num));
+        syncCheckoutCash();
+      });
+    });
+
     const openQrisConfirm = () => {
-      const total = cartTotal();
+      const total = Math.round(cartTotal());
       const menuLabel = [...cart.values()].map((i) => i.nama + ' x ' + i.jumlah).join(', ');
-      const draftNumber = 'DRAFT-' + String(Date.now()).slice(-8);
       setConfirmText('qrisConfirmTotal', formatRupiah(total));
       setConfirmText('qrisConfirmMenu', menuLabel || '-');
-      const qrBox = document.getElementById('qrisConfirmSvg');
-      if (qrBox && window.warkopQris) {
-        window.warkopQris.render(qrBox, window.warkopQris.payload(draftNumber, total));
-      }
-      startCountdown();
+      if (checkoutCashInput) checkoutCashInput.value = formatRupiahInput(String(total));
+      selectCheckoutMethod('TUNAI');
       if (confirmModalEl && typeof bootstrap !== 'undefined') {
         bootstrap.Modal.getOrCreateInstance(confirmModalEl).show();
       }
@@ -262,6 +360,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     document.getElementById('qrisBerhasilBtn')?.addEventListener('click', () => {
+      if (selectedCheckoutMethod === 'TUNAI') {
+        syncCheckoutCash();
+        const cash = parseCashDigits(checkoutCashInput?.value || '');
+        if (cash < Math.round(cartTotal())) return;
+      }
       confirmed = true;
       stopCountdown();
       if (confirmModalEl) bootstrap.Modal.getOrCreateInstance(confirmModalEl).hide();

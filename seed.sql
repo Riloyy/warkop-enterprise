@@ -7,8 +7,9 @@
 
 USE db_warkop;
 
--- Reset isi tabel secara aman (urutan detail -> transaksi -> master)
+-- Reset isi tabel secara aman (urutan pembayaran -> detail -> transaksi -> master)
 SET FOREIGN_KEY_CHECKS = 0;
+TRUNCATE TABLE pembayaran;
 TRUNCATE TABLE pesanan_dine_in_detail;
 TRUNCATE TABLE pesanan_takeaway_detail;
 TRUNCATE TABLE pesanan_dine_in;
@@ -57,13 +58,13 @@ INSERT INTO karyawan (id, nama, jabatan, no_hp, gaji) VALUES
 -- 4. DATA TRANSAKSI: PESANAN DINE-IN (5 transaksi + detail)
 -- ----------------------------------------------------------------------------
 INSERT INTO pesanan_dine_in
-  (id, nomor_pesanan, tanggal_pesanan, pelanggan_id, karyawan_id, menu_id, nomor_meja, jumlah, total_harga, catatan, status_pembayaran)
+  (id, nomor_pesanan, tanggal_pesanan, pelanggan_id, karyawan_id, menu_id, nomor_meja, jumlah, total_harga, catatan, status_pembayaran, metode_pembayaran, uang_bayar, kembalian)
 VALUES
-(1, 'DI-18122026-1001', '2026-12-18', 1, 1, 1, 'Meja 01', 2, 12000, 'Gula sedikit, gelas hangat', 'LUNAS'),
-(2, 'DI-18122026-1002', '2026-12-18', 2, 2, 3, 'Meja 03', 2, 28000, 'Telur setengah matang, pedas', 'LUNAS'),
-(3, 'DI-18122026-1003', '2026-12-18', 3, 1, 2, 'Meja 05', 3, 42000, 'Es batu normal', 'BELUM_LUNAS'),
-(4, 'DI-18122026-1004', '2026-12-18', 4, 3, 5, 'Meja 02', 1, 16000, 'Potong jadi 4 bagian', 'BELUM_LUNAS'),
-(5, 'DI-18122026-1005', '2026-12-18', 1, 2, 6, 'Meja 04', 4, 24000, 'Tanpa sedotan plastik', 'LUNAS');
+(1, 'DI-18122026-1001', '2026-12-18', 1, 1, 1, 'Meja 01', 2, 12000, 'Gula sedikit, gelas hangat', 'LUNAS', 'TUNAI', 20000, 8000),
+(2, 'DI-18122026-1002', '2026-12-18', 2, 2, 3, 'Meja 03', 2, 28000, 'Telur setengah matang, pedas', 'LUNAS', 'QRIS', 28000, 0),
+(3, 'DI-18122026-1003', '2026-12-18', 3, 1, 2, 'Meja 05', 3, 42000, 'Es batu normal', 'BELUM_LUNAS', NULL, NULL, NULL),
+(4, 'DI-18122026-1004', '2026-12-18', 4, 3, 5, 'Meja 02', 1, 16000, 'Potong jadi 4 bagian', 'BELUM_LUNAS', NULL, NULL, NULL),
+(5, 'DI-18122026-1005', '2026-12-18', 1, 2, 6, 'Meja 04', 4, 24000, 'Tanpa sedotan plastik', 'LUNAS', 'TRANSFER', 24000, 0);
 
 INSERT INTO pesanan_dine_in_detail (id, pesanan_dine_in_id, menu_id, jumlah, subtotal) VALUES
 (1, 1, 1, 2, 12000),
@@ -76,13 +77,13 @@ INSERT INTO pesanan_dine_in_detail (id, pesanan_dine_in_id, menu_id, jumlah, sub
 -- 5. DATA TRANSAKSI: PESANAN TAKEAWAY (5 transaksi + detail)
 -- ----------------------------------------------------------------------------
 INSERT INTO pesanan_takeaway
-  (id, nomor_pesanan, tanggal_pesanan, pelanggan_id, karyawan_id, menu_id, metode_ambil, jumlah, total_harga, catatan, status_pembayaran)
+  (id, nomor_pesanan, tanggal_pesanan, pelanggan_id, karyawan_id, menu_id, metode_ambil, jumlah, total_harga, catatan, status_pembayaran, metode_pembayaran, uang_bayar, kembalian)
 VALUES
-(1, 'TA-18122026-2001', '2026-12-18', 2, 2, 2, 'GoFood',        2, 28000, 'Es batu dipisah', 'LUNAS'),
-(2, 'TA-18122026-2002', '2026-12-18', 3, 1, 3, 'Ambil Sendiri', 3, 42000, 'Sertakan sendok & saus', 'BELUM_LUNAS'),
-(3, 'TA-18122026-2003', '2026-12-18', 4, 3, 4, 'GrabFood',      2, 26000, 'Kuah dipisah dalam plastik', 'LUNAS'),
-(4, 'TA-18122026-2004', '2026-12-18', 1, 2, 7, 'ShopeeFood',    2, 30000, 'Keju ekstra di atas', 'BELUM_LUNAS'),
-(5, 'TA-18122026-2005', '2026-12-18', 3, 1, 1, 'Ambil Sendiri', 3, 18000, 'Cup tahan panas', 'LUNAS');
+(1, 'TA-18122026-2001', '2026-12-18', 2, 2, 2, 'GoFood',        2, 28000, 'Es batu dipisah', 'LUNAS', 'QRIS', 28000, 0),
+(2, 'TA-18122026-2002', '2026-12-18', 3, 1, 3, 'Ambil Sendiri', 3, 42000, 'Sertakan sendok & saus', 'BELUM_LUNAS', NULL, NULL, NULL),
+(3, 'TA-18122026-2003', '2026-12-18', 4, 3, 4, 'GrabFood',      2, 26000, 'Kuah dipisah dalam plastik', 'LUNAS', 'TRANSFER', 26000, 0),
+(4, 'TA-18122026-2004', '2026-12-18', 1, 2, 7, 'ShopeeFood',    2, 30000, 'Keju ekstra di atas', 'BELUM_LUNAS', NULL, NULL, NULL),
+(5, 'TA-18122026-2005', '2026-12-18', 3, 1, 1, 'Ambil Sendiri', 3, 18000, 'Cup tahan panas', 'LUNAS', 'TUNAI', 20000, 2000);
 
 INSERT INTO pesanan_takeaway_detail (id, pesanan_takeaway_id, menu_id, jumlah, subtotal) VALUES
 (1, 1, 2, 2, 28000),
@@ -90,3 +91,16 @@ INSERT INTO pesanan_takeaway_detail (id, pesanan_takeaway_id, menu_id, jumlah, s
 (3, 3, 4, 2, 26000),
 (4, 4, 7, 2, 30000),
 (5, 5, 1, 3, 18000);
+
+-- ----------------------------------------------------------------------------
+-- 6. DATA RIWAYAT PEMBAYARAN (6 pembayaran LUNAS dari Dine-In & Takeaway)
+-- ----------------------------------------------------------------------------
+INSERT INTO pembayaran
+  (id, kode_pembayaran, jenis_pesanan, pesanan_id, nomor_pesanan, nama_pelanggan, nama_kasir, metode_pembayaran, total_tagihan, uang_bayar, kembalian, status, waktu_bayar, keterangan)
+VALUES
+(1, 'PAY-18122026-3001', 'DINE_IN',  1, 'DI-18122026-1001', 'Budi Santoso',   'Andi Pratama',  'TUNAI',    12000, 20000, 8000, 'BERHASIL', '2026-12-18 09:15:00', 'Meja: Meja 01'),
+(2, 'PAY-18122026-3002', 'DINE_IN',  2, 'DI-18122026-1002', 'Siti Rahmawati', 'Rina Kusuma',   'QRIS',     28000, 28000, 0,    'BERHASIL', '2026-12-18 10:30:00', 'Meja: Meja 03'),
+(3, 'PAY-18122026-3003', 'DINE_IN',  5, 'DI-18122026-1005', 'Budi Santoso',   'Rina Kusuma',   'TRANSFER', 24000, 24000, 0,    'BERHASIL', '2026-12-18 13:45:00', 'Meja: Meja 04'),
+(4, 'PAY-18122026-3004', 'TAKEAWAY', 1, 'TA-18122026-2001', 'Siti Rahmawati', 'Rina Kusuma',   'QRIS',     28000, 28000, 0,    'BERHASIL', '2026-12-18 11:20:00', 'Metode: GoFood'),
+(5, 'PAY-18122026-3005', 'TAKEAWAY', 3, 'TA-18122026-2003', 'Nadia Putri',    'Fajar Nugroho', 'TRANSFER', 26000, 26000, 0,    'BERHASIL', '2026-12-18 14:10:00', 'Metode: GrabFood'),
+(6, 'PAY-18122026-3006', 'TAKEAWAY', 5, 'TA-18122026-2005', 'Dimas Pratama',  'Andi Pratama',  'TUNAI',    18000, 20000, 2000, 'BERHASIL', '2026-12-18 16:05:00', 'Metode: Ambil Sendiri');

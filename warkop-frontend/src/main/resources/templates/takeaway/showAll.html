@@ -52,7 +52,7 @@
             <td class="text-end num" th:text="${p.jumlahTotal}">3</td>
             <td class="text-end num fw-semibold text-nowrap" th:text="'Rp ' + ${#numbers.formatDecimal(p.totalHarga, 0, 'POINT', 0, 'COMMA')}">Rp 30.000</td>
             <td class="text-nowrap">
-              <span th:if="${p.statusPembayaran == 'LUNAS'}" class="qris-status-pill paid">Lunas</span>
+              <span th:if="${p.statusPembayaran == 'LUNAS'}" class="qris-status-pill paid" th:text="'Lunas · ' + ${p.metodePembayaranLabel}">Lunas · QRIS</span>
               <span th:if="${p.statusPembayaran != 'LUNAS'}" class="qris-status-pill waiting">Belum Lunas</span>
             </td>
             <td class="text-end text-nowrap">
@@ -68,10 +68,14 @@
                                  data-amount=${p.totalHarga},
                                  data-order-type='Takeaway',
                                  data-pay-status=${p.statusPembayaran != null ? p.statusPembayaran : 'BELUM_LUNAS'},
+                                 data-pay-method=${p.metodePembayaran != null ? p.metodePembayaran : 'QRIS'},
+                                 data-paid-amount=${p.uangBayar != null ? p.uangBayar : 0},
+                                 data-change-amount=${p.kembalian != null ? p.kembalian : 0},
                                  data-pay-url=@{/pesanan-takeaway/bayar},
                                  data-redirect-url='/pesanan-takeaway/',
-                                 data-print-url=@{/pesanan-takeaway/struk(id=${p.id})}">
-                  QRIS
+                                 data-print-url=@{/pesanan-takeaway/struk(id=${p.id})}"
+                        th:text="${p.statusPembayaran == 'LUNAS' ? 'Info Bayar' : 'Bayar'}">
+                  Bayar
                 </button>
                 <a th:href="@{/pesanan-takeaway/struk(id=${p.id})}" class="row-action-btn">Struk</a>
                 <a th:href="@{/pesanan-takeaway/detail(id=${p.id})}" class="row-action-btn">Detail</a>

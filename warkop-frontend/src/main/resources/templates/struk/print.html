@@ -86,18 +86,31 @@
       <div class="receipt-line mt-1">
         <span>Status</span>
         <strong id="receiptPaymentStatus"
-                th:text="${pesanan.statusPembayaran == 'LUNAS' ? 'LUNAS (QRIS)' : 'MENUNGGU PEMBAYARAN'}">MENUNGGU PEMBAYARAN</strong>
+                th:text="${pesanan.statusPembayaran == 'LUNAS' ? 'LUNAS (' + pesanan.metodePembayaranLabel.toUpperCase() + ')' : 'MENUNGGU PEMBAYARAN'}">MENUNGGU PEMBAYARAN</strong>
+      </div>
+      <div class="receipt-line" th:if="${pesanan.statusPembayaran == 'LUNAS' and pesanan.metodePembayaran == 'TUNAI' and pesanan.uangBayar != null}">
+        <span>Bayar Tunai</span>
+        <span th:text="'Rp ' + ${#numbers.formatDecimal(pesanan.uangBayar, 0, 'POINT', 0, 'COMMA')}">Rp 0</span>
+      </div>
+      <div class="receipt-line" th:if="${pesanan.statusPembayaran == 'LUNAS' and pesanan.metodePembayaran == 'TUNAI' and pesanan.kembalian != null}">
+        <span>Kembalian</span>
+        <strong th:text="'Rp ' + ${#numbers.formatDecimal(pesanan.kembalian, 0, 'POINT', 0, 'COMMA')}">Rp 0</strong>
       </div>
 
       <hr class="receipt-divider" />
 
-      <div class="receipt-center">
+      <div class="receipt-center" th:if="${pesanan.statusPembayaran != 'LUNAS' or pesanan.metodePembayaran == null or pesanan.metodePembayaran == 'QRIS'}">
         <div class="fw-bold">BAYAR DENGAN QRIS</div>
         <div class="small">NMID: ID1026000123456</div>
         <div class="receipt-qr-wrap"
              data-qris-inline="true"
              th:attr="data-order-number=${pesanan.nomorPesanan}, data-amount=${pesanan.totalHarga}"></div>
         <div class="small">Terima kasih telah mampir!</div>
+        <div class="small">Selamat menikmati sajian kami.</div>
+      </div>
+      <div class="receipt-center" th:if="${pesanan.statusPembayaran == 'LUNAS' and pesanan.metodePembayaran != null and pesanan.metodePembayaran != 'QRIS'}">
+        <div class="fw-bold" th:text="'DIBAYAR VIA ' + ${pesanan.metodePembayaranLabel.toUpperCase()}">DIBAYAR VIA TUNAI</div>
+        <div class="small mt-1">Terima kasih telah mampir!</div>
         <div class="small">Selamat menikmati sajian kami.</div>
       </div>
     </article>
@@ -113,15 +126,34 @@
         </p>
 
         <div class="d-grid gap-2">
-          <form th:action="@{${payActionUrl}}" method="post" class="d-grid">
+          <form th:action="@{${payActionUrl}}" method="post" class="d-grid gap-2">
             <input type="hidden" name="id" th:value="${pesanan.id}" />
             <input type="hidden" name="redirectTo" th:value="${strukUrl}" />
+
+            <div th:if="${pesanan.statusPembayaran != 'LUNAS'}">
+              <label for="receiptMetodePembayaran" class="form-label small fw-semibold mb-1">Metode Pembayaran</label>
+              <select id="receiptMetodePembayaran"
+                      name="metodePembayaran"
+                      class="form-select form-select-sm"
+                      th:attr="data-total=${pesanan.totalHarga}">
+                <option value="TUNAI">Tunai (Cash)</option>
+                <option value="QRIS">QRIS</option>
+                <option value="TRANSFER">Transfer Bank</option>
+              </select>
+              <div id="receiptCashWrap" class="mt-2">
+                <label for="receiptCashDisplay" class="form-label small fw-semibold mb-1">Uang Diterima (Rp)</label>
+                <input type="text" id="receiptCashDisplay" class="form-control form-control-sm num fw-bold" inputmode="numeric" autocomplete="off" />
+                <input type="hidden" id="receiptCashHidden" name="uangBayar" />
+                <div id="receiptChangeText" class="small fw-semibold mt-1">Kembalian: Rp 0</div>
+              </div>
+            </div>
+
             <button type="submit"
                     id="btnMarkPaidReceipt"
                     class="btn btn-enamel"
                     th:disabled="${pesanan.statusPembayaran == 'LUNAS'}"
-                    th:text="${pesanan.statusPembayaran == 'LUNAS' ? 'Sudah Lunas (Tersimpan)' : 'Konfirmasi Lunas via QRIS'}">
-              Konfirmasi Lunas via QRIS
+                    th:text="${pesanan.statusPembayaran == 'LUNAS' ? 'Sudah Lunas (' + pesanan.metodePembayaranLabel + ')' : 'Konfirmasi Lunas'}">
+              Konfirmasi Lunas
             </button>
           </form>
           <button type="button" onclick="window.print()" class="btn btn-paper">

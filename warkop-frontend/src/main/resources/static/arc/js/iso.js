@@ -38,7 +38,7 @@ const NODES = [
   { id: 'postman',  label: 'POSTMAN',         sub: '40 api test requests',     shape: 'terminal', at: [0.5, 1.0], tone: 'orange', labelAt: [-0.1, 2.5] },
   { id: 'frontend', label: 'FRONTEND',        sub: 'thymeleaf :8080',          shape: 'window',   at: [5.5, 5.5], tone: 'yellow', labelAt: [4.9, 7.1] },
   { id: 'backend',  label: 'BACKEND',         sub: 'spring rest :8090',        shape: 'racks',    at: [10.0, 5.5], tone: 'green', labelAt: [9.8, 7.1] },
-  { id: 'mysql',    label: 'MYSQL',           sub: 'db_warkop (7 tabel)',      shape: 'db',       at: [14.0, 5.5], tone: 'sage',  labelAt: [13.4, 7.1] },
+  { id: 'mysql',    label: 'MYSQL',           sub: 'db_warkop (8 tabel)',      shape: 'db',       at: [14.0, 5.5], tone: 'sage',  labelAt: [13.4, 7.1] },
 ];
 
 const EDGES = [

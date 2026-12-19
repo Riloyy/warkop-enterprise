@@ -2,6 +2,7 @@ package com.warkop.controller;
 
 import com.warkop.entity.PesananTakeaway;
 import com.warkop.model.ApiResponse;
+import com.warkop.model.PaymentRequest;
 import com.warkop.model.Status;
 import com.warkop.service.PesananTakeawayService;
 import com.warkop.service.ServiceException;
@@ -119,13 +120,18 @@ public class PesananTakeawayController {
     }
 
     @PutMapping("/bayar/{id}")
-    public HttpEntity bayarPesananTakeaway(@PathVariable Long id) {
+    public HttpEntity bayarPesananTakeaway(@PathVariable Long id,
+                                           @RequestBody(required = false) PaymentRequest paymentRequest) {
         Status status = new Status();
         HttpStatus httpStatus = null;
         try {
-            PesananTakeaway updated = pesananTakeawayService.bayarPesananTakeaway(id);
+            PesananTakeaway updated = (paymentRequest == null)
+                    ? pesananTakeawayService.bayarPesananTakeaway(id)
+                    : pesananTakeawayService.bayarPesananTakeaway(
+                            id, paymentRequest.getMetodePembayaran(), paymentRequest.getUangBayar());
             httpStatus = HttpStatus.OK;
-            status.setResponseMessage("Pembayaran pesanan " + updated.getNomorPesanan() + " berhasil dikonfirmasi Lunas");
+            String metodeLabel = updated.getMetodePembayaran() != null ? " via " + updated.getMetodePembayaran() : "";
+            status.setResponseMessage("Pembayaran pesanan " + updated.getNomorPesanan() + metodeLabel + " berhasil dikonfirmasi Lunas");
             status.setResponseCode(HttpStatus.OK.value());
         } catch (ServiceException se) {
             status.setResponseCode(HttpStatus.BAD_REQUEST.value());

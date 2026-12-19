@@ -57,6 +57,15 @@ public class PesananDineIn {
     @Column(name = "status_pembayaran", nullable = false)
     private String statusPembayaran = "BELUM_LUNAS";
 
+    @Column(name = "metode_pembayaran")
+    private String metodePembayaran;
+
+    @Column(name = "uang_bayar")
+    private Double uangBayar;
+
+    @Column(name = "kembalian")
+    private Double kembalian;
+
     @OneToMany(mappedBy = "pesananDineIn", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     private List<PesananDineInDetail> details = new ArrayList<>();
 
@@ -146,6 +155,30 @@ public class PesananDineIn {
 
     public void setStatusPembayaran(String statusPembayaran) {
         this.statusPembayaran = statusPembayaran;
+    }
+
+    public String getMetodePembayaran() {
+        return metodePembayaran;
+    }
+
+    public void setMetodePembayaran(String metodePembayaran) {
+        this.metodePembayaran = metodePembayaran;
+    }
+
+    public Double getUangBayar() {
+        return uangBayar;
+    }
+
+    public void setUangBayar(Double uangBayar) {
+        this.uangBayar = uangBayar;
+    }
+
+    public Double getKembalian() {
+        return kembalian;
+    }
+
+    public void setKembalian(Double kembalian) {
+        this.kembalian = kembalian;
     }
 
     public List<PesananDineInDetail> getDetails() {

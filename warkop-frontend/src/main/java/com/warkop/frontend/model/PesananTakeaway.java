@@ -22,6 +22,9 @@ public class PesananTakeaway {
     private Double totalHarga;
     private String catatan;
     private String statusPembayaran = "BELUM_LUNAS";
+    private String metodePembayaran;
+    private Double uangBayar;
+    private Double kembalian;
     private List<PesananTakeawayDetail> details = new ArrayList<>();
 
     public Long getId() {
@@ -110,6 +113,43 @@ public class PesananTakeaway {
 
     public void setStatusPembayaran(String statusPembayaran) {
         this.statusPembayaran = statusPembayaran;
+    }
+
+    public String getMetodePembayaran() {
+        return metodePembayaran;
+    }
+
+    public void setMetodePembayaran(String metodePembayaran) {
+        this.metodePembayaran = metodePembayaran;
+    }
+
+    public Double getUangBayar() {
+        return uangBayar;
+    }
+
+    public void setUangBayar(Double uangBayar) {
+        this.uangBayar = uangBayar;
+    }
+
+    public Double getKembalian() {
+        return kembalian;
+    }
+
+    public void setKembalian(Double kembalian) {
+        this.kembalian = kembalian;
+    }
+
+    @JsonIgnore
+    public String getMetodePembayaranLabel() {
+        if (metodePembayaran == null || metodePembayaran.isBlank()) {
+            return "LUNAS".equals(statusPembayaran) ? "QRIS" : "-";
+        }
+        return switch (metodePembayaran.trim().toUpperCase()) {
+            case "TUNAI" -> "Tunai";
+            case "TRANSFER" -> "Transfer Bank";
+            case "QRIS" -> "QRIS";
+            default -> metodePembayaran;
+        };
     }
 
     public List<PesananTakeawayDetail> getDetails() {

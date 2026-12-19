@@ -27,6 +27,9 @@ public class PesananTakeawayService {
 
     public static final String STATUS_BELUM_LUNAS = "BELUM_LUNAS";
     public static final String STATUS_LUNAS = "LUNAS";
+    public static final String METODE_QRIS = "QRIS";
+    public static final String METODE_TUNAI = "TUNAI";
+    public static final String METODE_TRANSFER = "TRANSFER";
 
     @Autowired
     private PesananTakeawayRepository pesananTakeawayRepository;
@@ -39,6 +42,9 @@ public class PesananTakeawayService {
 
     @Autowired
     private MenuRepository menuRepository;
+
+    @Autowired(required = false)
+    private PembayaranService pembayaranService;
 
     public List<PesananTakeaway> getAllPesananTakeaway() {
         List<PesananTakeaway> list = new ArrayList<>(pesananTakeawayRepository.findAll());
@@ -86,7 +92,7 @@ public class PesananTakeawayService {
 
         // Tanggal pesanan selalu hari ini, abaikan tanggal dari input.
         pesanan.setTanggalPesanan(LocalDate.now());
-        pesanan.setStatusPembayaran(normalizeStatus(pesanan.getStatusPembayaran(), STATUS_BELUM_LUNAS));
+        String status = normalizeStatus(pesanan.getStatusPembayaran(), STATUS_BELUM_LUNAS);
 
         String dateString = pesanan.getTanggalPesanan().format(DateTimeFormatter.ofPattern("ddMMyyyy"));
         int randomNum = 1000 + new Random().nextInt(9000);
@@ -95,8 +101,23 @@ public class PesananTakeawayService {
         pesanan.setJumlah(totalJumlah);
         pesanan.setTotalHarga(totalHarga);
         pesanan.setDetails(resolvedDetails);
+        applyPaymentFields(pesanan, status, pesanan.getMetodePembayaran(), pesanan.getUangBayar(), totalHarga);
 
-        pesananTakeawayRepository.save(pesanan);
+        PesananTakeaway saved = pesananTakeawayRepository.save(pesanan);
+        Long savedId = saved != null && saved.getId() != null ? saved.getId() : pesanan.getId();
+        if (STATUS_LUNAS.equals(pesanan.getStatusPembayaran()) && pembayaranService != null) {
+            pembayaranService.catatPembayaranPesanan(
+                    PembayaranService.JENIS_TAKEAWAY,
+                    savedId,
+                    pesanan.getNomorPesanan(),
+                    pesanan.getPelanggan() != null ? pesanan.getPelanggan().getNama() : "-",
+                    pesanan.getKaryawan() != null ? pesanan.getKaryawan().getNama() : "-",
+                    pesanan.getMetodePembayaran(),
+                    pesanan.getTotalHarga(),
+                    pesanan.getUangBayar(),
+                    pesanan.getKembalian(),
+                    "Metode: " + pesanan.getMetodeAmbil());
+        }
     }
 
     @Transactional(rollbackFor = ServiceException.class)
@@ -179,9 +200,28 @@ public class PesananTakeawayService {
 
     @Transactional(rollbackFor = ServiceException.class)
     public PesananTakeaway bayarPesananTakeaway(Long id) throws ServiceException {
+        return bayarPesananTakeaway(id, METODE_QRIS, null);
+    }
+
+    @Transactional(rollbackFor = ServiceException.class)
+    public PesananTakeaway bayarPesananTakeaway(Long id, String metodePembayaran, Double uangBayar) throws ServiceException {
         PesananTakeaway existing = getPesananTakeawayById(id);
-        existing.setStatusPembayaran(STATUS_LUNAS);
+        double total = existing.getTotalHarga() != null ? existing.getTotalHarga() : 0.0;
+        applyPaymentFields(existing, STATUS_LUNAS, metodePembayaran, uangBayar, total);
         pesananTakeawayRepository.save(existing);
+        if (pembayaranService != null) {
+            pembayaranService.catatPembayaranPesanan(
+                    PembayaranService.JENIS_TAKEAWAY,
+                    existing.getId(),
+                    existing.getNomorPesanan(),
+                    existing.getPelanggan() != null ? existing.getPelanggan().getNama() : "-",
+                    existing.getKaryawan() != null ? existing.getKaryawan().getNama() : "-",
+                    existing.getMetodePembayaran(),
+                    existing.getTotalHarga(),
+                    existing.getUangBayar(),
+                    existing.getKembalian(),
+                    "Pelunasan Takeaway (" + existing.getMetodeAmbil() + ")");
+        }
         return existing;
     }
 
@@ -263,6 +303,41 @@ public class PesananTakeawayService {
             return STATUS_LUNAS;
         }
         return STATUS_BELUM_LUNAS;
+    }
+
+    private String normalizeMetodePembayaran(String metode) throws ServiceException {
+        if (metode == null || metode.trim().isEmpty()) {
+            return METODE_QRIS;
+        }
+        String upper = metode.trim().toUpperCase();
+        if (METODE_QRIS.equals(upper) || METODE_TUNAI.equals(upper) || METODE_TRANSFER.equals(upper)) {
+            return upper;
+        }
+        throw new ServiceException("Metode pembayaran tidak valid: " + metode + " (pilih QRIS, TUNAI, atau TRANSFER)");
+    }
+
+    private void applyPaymentFields(PesananTakeaway target, String status, String metodeInput, Double uangBayarInput, double totalHarga)
+            throws ServiceException {
+        if (STATUS_LUNAS.equals(status)) {
+            String metode = normalizeMetodePembayaran(metodeInput);
+            target.setStatusPembayaran(STATUS_LUNAS);
+            target.setMetodePembayaran(metode);
+            if (METODE_TUNAI.equals(metode)) {
+                if (uangBayarInput == null || uangBayarInput < totalHarga) {
+                    throw new ServiceException("Uang bayar tunai kurang dari total pesanan (Rp " + Math.round(totalHarga) + ")");
+                }
+                target.setUangBayar(uangBayarInput);
+                target.setKembalian(uangBayarInput - totalHarga);
+            } else {
+                target.setUangBayar(totalHarga);
+                target.setKembalian(0.0);
+            }
+        } else {
+            target.setStatusPembayaran(STATUS_BELUM_LUNAS);
+            target.setMetodePembayaran(null);
+            target.setUangBayar(null);
+            target.setKembalian(null);
+        }
     }
 
     private void attachValidatedRelations(PesananTakeaway pesanan) throws ServiceException {

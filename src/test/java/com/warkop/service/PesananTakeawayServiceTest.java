@@ -188,4 +188,20 @@ class PesananTakeawayServiceTest {
         assertEquals(11, menu2.getStok());
         verify(pesananTakeawayRepository).save(req);
     }
+
+    @Test
+    void bayarTransferShouldMarkLunasWithZeroChange() throws ServiceException {
+        PesananTakeaway existing = new PesananTakeaway();
+        existing.setId(21L);
+        existing.setNomorPesanan("TA-19122026-2021");
+        existing.setTotalHarga(30000.0);
+        existing.setStatusPembayaran("BELUM_LUNAS");
+        when(pesananTakeawayRepository.findById(21L)).thenReturn(Optional.of(existing));
+
+        PesananTakeaway paid = service.bayarPesananTakeaway(21L, "TRANSFER", null);
+        assertEquals("LUNAS", paid.getStatusPembayaran());
+        assertEquals("TRANSFER", paid.getMetodePembayaran());
+        assertEquals(30000.0, paid.getUangBayar());
+        assertEquals(0.0, paid.getKembalian());
+    }
 }
