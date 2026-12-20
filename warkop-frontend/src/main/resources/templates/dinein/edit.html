@@ -24,7 +24,6 @@
         <form id="pesananForm" th:action="@{/pesanan-dine-in/update}" method="post" th:object="${pesanan}">
           <input type="hidden" th:field="*{id}" />
           <input type="hidden" th:field="*{nomorPesanan}" />
-          <input type="hidden" th:field="*{statusPembayaran}" />
           <input type="hidden" name="cartItems" id="cartItems" th:value="${initialCartItemsJson != null ? initialCartItemsJson : '[]'}" />
 
           <div class="row g-3">

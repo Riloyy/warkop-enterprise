@@ -79,8 +79,9 @@
                 </button>
                 <a th:href="@{/pesanan-dine-in/struk(id=${p.id})}" class="row-action-btn">Struk</a>
                 <a th:href="@{/pesanan-dine-in/detail(id=${p.id})}" class="row-action-btn">Detail</a>
-                <a th:href="@{/pesanan-dine-in/update(id=${p.id})}" class="row-action-btn edit">Ubah</a>
-                <button type="button"
+                <a th:if="${p.statusPembayaran != 'LUNAS'}" th:href="@{/pesanan-dine-in/update(id=${p.id})}" class="row-action-btn edit">Ubah</a>
+                <button th:if="${p.statusPembayaran != 'LUNAS'}"
+                        type="button"
                         class="row-action-btn delete"
                         data-bs-toggle="modal"
                         data-bs-target="#modalDelete"
@@ -141,15 +142,6 @@
               data-redirect-url='/pesanan-dine-in/',
               data-print-url=@{/pesanan-dine-in/struk(id=${openQrisPesanan.id})}"
      style="display:none"></div>
-
-<script>
-  window.addEventListener('load', function () {
-    var trigger = document.getElementById('qrisOpenTrigger');
-    if (trigger) {
-      trigger.click();
-    }
-  });
-</script>
 
 <div th:replace="~{fragments/layout :: qrisModal}"></div>
 <div th:replace="~{fragments/layout :: mobileDrawer(${activePage})}"></div>

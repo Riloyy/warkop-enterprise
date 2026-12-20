@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Masuk Sistem')}"></head>
+<body>
+
+<main class="page-shell d-flex align-items-center justify-content-center" style="min-height: 100vh;">
+  <div class="ledger-panel" style="width: 100%; max-width: 420px; border-top: 4px solid var(--enamel);">
+    <div class="ledger-panel-header">
+      <div>
+        <h1 class="ledger-panel-title fs-4 mb-1">Warkop Nusantara</h1>
+        <p class="small text-muted mb-0">Masuk dengan akun Admin, Kasir, atau Dapur</p>
+      </div>
+      <span class="warkop-brand-seal">WN</span>
+    </div>
+    <div class="ledger-panel-body">
+      <div th:if="${param.error}" class="alert alert-danger py-2 small" role="alert">
+        Username atau password tidak valid, atau server backend belum aktif.
+      </div>
+      <div th:if="${param.logout}" class="alert alert-success py-2 small" role="alert">
+        Anda berhasil keluar dari sistem.
+      </div>
+
+      <form th:action="@{/login}" method="post">
+        <div class="mb-3">
+          <label for="username" class="form-label">Username</label>
+          <input type="text" id="username" name="username" class="form-control" placeholder="admin / kasir / dapur" autocomplete="username" required autofocus />
+        </div>
+        <div class="mb-4">
+          <label for="password" class="form-label">Password</label>
+          <input type="password" id="password" name="password" class="form-control" placeholder="Masukkan password" autocomplete="current-password" required />
+        </div>
+        <button type="submit" class="btn btn-enamel w-100">Masuk</button>
+      </form>
+    </div>
+  </div>
+</main>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

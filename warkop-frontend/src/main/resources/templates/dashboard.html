@@ -19,7 +19,7 @@
       </div>
 
       <div class="counter-omzet-panel">
-        <div class="counter-omzet-label">Total omzet tercatat</div>
+        <div class="counter-omzet-label">Total omzet terealisasi (Lunas)</div>
         <div class="counter-omzet-value num" th:text="'Rp ' + ${#numbers.formatDecimal(totalOmzet, 0, 'POINT', 0, 'COMMA')}">Rp 0</div>
         <div class="counter-split-bar" aria-label="Proporsi omzet dine-in dan takeaway">
           <div class="counter-split-dinein" th:style="'width: ' + ${dineInPct} + '%;'"></div>
@@ -34,6 +34,10 @@
             <span class="legend-dot" style="background-color: #f3b562;"></span>
             Takeaway: <strong class="num" th:text="'Rp ' + ${#numbers.formatDecimal(omzetTakeaway, 0, 'POINT', 0, 'COMMA')}">Rp 0</strong>
           </span>
+        </div>
+        <div class="small mt-2 pt-2 border-top border-white border-opacity-25 d-flex justify-content-between" style="opacity: 0.9;">
+          <span>Tagihan belum lunas (<span th:text="${countBelumLunas != null ? countBelumLunas : 0}">0</span>)</span>
+          <strong class="num" th:text="'Rp ' + ${#numbers.formatDecimal(totalBelumLunas != null ? totalBelumLunas : 0, 0, 'POINT', 0, 'COMMA')}">Rp 0</strong>
         </div>
       </div>
     </div>

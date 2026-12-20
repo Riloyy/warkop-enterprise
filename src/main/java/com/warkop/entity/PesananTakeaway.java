@@ -1,72 +1,92 @@
 package com.warkop.entity;
 
+import com.warkop.entity.enums.MetodePembayaran;
+import com.warkop.entity.enums.StatusPembayaran;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import org.hibernate.Hibernate;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 @Entity
-@Table(name = "pesanan_takeaway")
-public class PesananTakeaway {
+@Table(name = "pesanan_takeaway", indexes = {
+        @Index(name = "idx_takeaway_status", columnList = "status_pembayaran"),
+        @Index(name = "idx_takeaway_tanggal", columnList = "tanggal_pesanan"),
+        @Index(name = "idx_takeaway_pelanggan", columnList = "pelanggan_id"),
+        @Index(name = "idx_takeaway_karyawan", columnList = "karyawan_id")
+})
+public class PesananTakeaway extends BaseAuditEntity {
     @Id
     @Column(name = "id", nullable = false)
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "nomor_pesanan", nullable = false, unique = true)
+    @Column(name = "nomor_pesanan", nullable = false, unique = true, length = 40)
     private String nomorPesanan;
 
     @Column(name = "tanggal_pesanan", nullable = false)
     private LocalDate tanggalPesanan;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "pelanggan_id", nullable = false)
     private Pelanggan pelanggan;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "karyawan_id", nullable = false)
     private Karyawan karyawan;
 
-    @ManyToOne
-    @JoinColumn(name = "menu_id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "menu_id")
     private Menu menu;
 
-    @Column(name = "metode_ambil", nullable = false)
+    @Column(name = "metode_ambil", nullable = false, length = 50)
     private String metodeAmbil;
 
     @Column(name = "jumlah", nullable = false)
     private Integer jumlah;
 
-    @Column(name = "total_harga", nullable = false)
-    private Double totalHarga;
+    @Column(name = "total_harga", nullable = false, precision = 15, scale = 2)
+    private BigDecimal totalHarga;
 
-    @Column(name = "catatan")
+    @Column(name = "catatan", length = 255)
     private String catatan;
 
-    @Column(name = "status_pembayaran", nullable = false)
-    private String statusPembayaran = "BELUM_LUNAS";
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status_pembayaran", nullable = false, length = 20)
+    private StatusPembayaran statusPembayaran = StatusPembayaran.BELUM_LUNAS;
 
-    @Column(name = "metode_pembayaran")
-    private String metodePembayaran;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "metode_pembayaran", length = 20)
+    private MetodePembayaran metodePembayaran;
 
-    @Column(name = "uang_bayar")
-    private Double uangBayar;
+    @Column(name = "uang_bayar", precision = 15, scale = 2)
+    private BigDecimal uangBayar;
 
-    @Column(name = "kembalian")
-    private Double kembalian;
+    @Column(name = "kembalian", precision = 15, scale = 2)
+    private BigDecimal kembalian;
 
-    @OneToMany(mappedBy = "pesananTakeaway", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+    @Version
+    @Column(name = "version", nullable = false)
+    private Long version = 0L;
+
+    @OneToMany(mappedBy = "pesananTakeaway", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private List<PesananTakeawayDetail> details = new ArrayList<>();
 
     public Long getId() {
@@ -133,11 +153,11 @@ public class PesananTakeaway {
         this.jumlah = jumlah;
     }
 
-    public Double getTotalHarga() {
+    public BigDecimal getTotalHarga() {
         return totalHarga;
     }
 
-    public void setTotalHarga(Double totalHarga) {
+    public void setTotalHarga(BigDecimal totalHarga) {
         this.totalHarga = totalHarga;
     }
 
@@ -149,36 +169,44 @@ public class PesananTakeaway {
         this.catatan = catatan;
     }
 
-    public String getStatusPembayaran() {
+    public StatusPembayaran getStatusPembayaran() {
         return statusPembayaran;
     }
 
-    public void setStatusPembayaran(String statusPembayaran) {
+    public void setStatusPembayaran(StatusPembayaran statusPembayaran) {
         this.statusPembayaran = statusPembayaran;
     }
 
-    public String getMetodePembayaran() {
+    public MetodePembayaran getMetodePembayaran() {
         return metodePembayaran;
     }
 
-    public void setMetodePembayaran(String metodePembayaran) {
+    public void setMetodePembayaran(MetodePembayaran metodePembayaran) {
         this.metodePembayaran = metodePembayaran;
     }
 
-    public Double getUangBayar() {
+    public BigDecimal getUangBayar() {
         return uangBayar;
     }
 
-    public void setUangBayar(Double uangBayar) {
+    public void setUangBayar(BigDecimal uangBayar) {
         this.uangBayar = uangBayar;
     }
 
-    public Double getKembalian() {
+    public BigDecimal getKembalian() {
         return kembalian;
     }
 
-    public void setKembalian(Double kembalian) {
+    public void setKembalian(BigDecimal kembalian) {
         this.kembalian = kembalian;
+    }
+
+    public Long getVersion() {
+        return version;
+    }
+
+    public void setVersion(Long version) {
+        this.version = version;
     }
 
     public List<PesananTakeawayDetail> getDetails() {
@@ -187,5 +215,18 @@ public class PesananTakeaway {
 
     public void setDetails(List<PesananTakeawayDetail> details) {
         this.details = details != null ? details : new ArrayList<>();
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || Hibernate.getClass(this) != Hibernate.getClass(o)) return false;
+        PesananTakeaway other = (PesananTakeaway) o;
+        return id != null && Objects.equals(id, other.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return getClass().hashCode();
     }
 }

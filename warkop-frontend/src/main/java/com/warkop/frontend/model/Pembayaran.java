@@ -2,6 +2,7 @@ package com.warkop.frontend.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
@@ -14,9 +15,9 @@ public class Pembayaran {
     private String namaPelanggan;
     private String namaKasir;
     private String metodePembayaran;
-    private Double totalTagihan;
-    private Double uangBayar;
-    private Double kembalian;
+    private BigDecimal totalTagihan;
+    private BigDecimal uangBayar;
+    private BigDecimal kembalian;
     private String status;
     private LocalDateTime waktuBayar;
     private String keterangan;
@@ -85,27 +86,27 @@ public class Pembayaran {
         this.metodePembayaran = metodePembayaran;
     }
 
-    public Double getTotalTagihan() {
+    public BigDecimal getTotalTagihan() {
         return totalTagihan;
     }
 
-    public void setTotalTagihan(Double totalTagihan) {
+    public void setTotalTagihan(BigDecimal totalTagihan) {
         this.totalTagihan = totalTagihan;
     }
 
-    public Double getUangBayar() {
+    public BigDecimal getUangBayar() {
         return uangBayar;
     }
 
-    public void setUangBayar(Double uangBayar) {
+    public void setUangBayar(BigDecimal uangBayar) {
         this.uangBayar = uangBayar;
     }
 
-    public Double getKembalian() {
+    public BigDecimal getKembalian() {
         return kembalian;
     }
 
-    public void setKembalian(Double kembalian) {
+    public void setKembalian(BigDecimal kembalian) {
         this.kembalian = kembalian;
     }
 

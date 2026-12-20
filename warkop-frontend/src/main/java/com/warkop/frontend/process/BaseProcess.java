@@ -3,35 +3,29 @@ package com.warkop.frontend.process;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.warkop.frontend.exception.ServiceException;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.web.client.HttpStatusCodeException;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
 
 public abstract class BaseProcess {
 
-    @Autowired
-    protected RestTemplate restTemplate;
+    protected final RestClient restClient;
+    protected final ObjectMapper objectMapper;
 
-    @Value("${warkop.backend.url}")
-    protected String backendUrl;
-
-    private final ObjectMapper objectMapper = new ObjectMapper();
-
-    protected HttpHeaders jsonHeaders() {
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
-        return headers;
+    protected BaseProcess(RestClient restClient, ObjectMapper objectMapper) {
+        this.restClient = restClient;
+        this.objectMapper = objectMapper;
     }
 
-    protected ServiceException toServiceException(HttpStatusCodeException he) {
-        String body = he.getResponseBodyAsString();
+    protected ServiceException toServiceException(RestClientResponseException ex) {
+        String body = ex.getResponseBodyAsString();
         if (body != null && !body.isBlank()) {
             try {
                 JsonNode root = objectMapper.readTree(body);
-                if (root.hasNonNull("responseMessage")) {
+                if (root.hasNonNull("detail") && !root.get("detail").asText().isBlank()) {
+                    return new ServiceException(root.get("detail").asText());
+                }
+                if (root.hasNonNull("responseMessage") && !root.get("responseMessage").asText().isBlank()) {
                     return new ServiceException(root.get("responseMessage").asText());
                 }
                 if (root.has("status") && root.get("status").hasNonNull("responseMessage")) {
@@ -41,6 +35,10 @@ public abstract class BaseProcess {
                 // fallback below
             }
         }
-        return new ServiceException("Permintaan gagal: " + he.getStatusCode());
+        return new ServiceException("Permintaan gagal (" + ex.getStatusCode().value() + ")");
+    }
+
+    protected ServiceException toConnectionException(ResourceAccessException ex) {
+        return new ServiceException("Koneksi ke server backend gagal atau timeout. Pastikan layanan backend aktif.");
     }
 }

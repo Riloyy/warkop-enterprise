@@ -1,15 +1,16 @@
 package com.warkop.frontend.process;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.warkop.frontend.exception.ServiceException;
 import com.warkop.frontend.model.ApiResponse;
+import com.warkop.frontend.model.PageResponse;
 import com.warkop.frontend.model.Pembayaran;
+import com.warkop.frontend.model.PembayaranSummary;
 import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.HttpClientErrorException;
-import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
 
 import java.util.Collections;
 import java.util.List;
@@ -17,41 +18,73 @@ import java.util.List;
 @Service
 public class PembayaranProcess extends BaseProcess {
 
+    public PembayaranProcess(RestClient restClient, ObjectMapper objectMapper) {
+        super(restClient, objectMapper);
+    }
+
     public List<Pembayaran> getAllPembayaran() throws Exception {
-        String url = backendUrl + "/pembayaran/getAll";
-        HttpEntity<?> entity = new HttpEntity<>(jsonHeaders());
+        return getPembayaranByMetode(null);
+    }
+
+    public List<Pembayaran> getPembayaranByMetode(String metode) throws Exception {
         try {
-            ResponseEntity<ApiResponse<List<Pembayaran>>> response = restTemplate.exchange(
-                    url,
-                    HttpMethod.GET,
-                    entity,
-                    new ParameterizedTypeReference<ApiResponse<List<Pembayaran>>>() {
+            ApiResponse<PageResponse<Pembayaran>> response = restClient.get()
+                    .uri(uriBuilder -> {
+                        var builder = uriBuilder.path("/api/v1/pembayaran")
+                                .queryParam("page", 0)
+                                .queryParam("size", 200);
+                        if (metode != null && !metode.isBlank() && !"SEMUA".equalsIgnoreCase(metode)) {
+                            builder.queryParam("metode", metode.trim().toUpperCase());
+                        }
+                        return builder.build();
+                    })
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<>() {
                     });
-            if (response.getBody() != null && response.getBody().getData() != null) {
-                return response.getBody().getData();
+            if (response != null && response.getData() != null) {
+                return response.getData().getContent();
             }
             return Collections.emptyList();
-        } catch (HttpClientErrorException | HttpServerErrorException he) {
-            throw toServiceException(he);
+        } catch (RestClientResponseException ex) {
+            throw toServiceException(ex);
+        } catch (ResourceAccessException ex) {
+            throw toConnectionException(ex);
+        }
+    }
+
+    public PembayaranSummary getSummary() throws Exception {
+        try {
+            ApiResponse<PembayaranSummary> response = restClient.get()
+                    .uri("/api/v1/pembayaran/summary")
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<>() {
+                    });
+            if (response != null && response.getData() != null) {
+                return response.getData();
+            }
+            return new PembayaranSummary();
+        } catch (RestClientResponseException ex) {
+            throw toServiceException(ex);
+        } catch (ResourceAccessException ex) {
+            throw toConnectionException(ex);
         }
     }
 
     public Pembayaran getPembayaranById(Long id) throws Exception {
-        String url = backendUrl + "/pembayaran/getById/" + id;
-        HttpEntity<?> entity = new HttpEntity<>(jsonHeaders());
         try {
-            ResponseEntity<ApiResponse<Pembayaran>> response = restTemplate.exchange(
-                    url,
-                    HttpMethod.GET,
-                    entity,
-                    new ParameterizedTypeReference<ApiResponse<Pembayaran>>() {
+            ApiResponse<Pembayaran> response = restClient.get()
+                    .uri("/api/v1/pembayaran/{id}", id)
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<>() {
                     });
-            if (response.getBody() != null && response.getBody().getData() != null) {
-                return response.getBody().getData();
+            if (response != null && response.getData() != null) {
+                return response.getData();
             }
             throw new ServiceException("Data pembayaran tidak ditemukan");
-        } catch (HttpClientErrorException | HttpServerErrorException he) {
-            throw toServiceException(he);
+        } catch (RestClientResponseException ex) {
+            throw toServiceException(ex);
+        } catch (ResourceAccessException ex) {
+            throw toConnectionException(ex);
         }
     }
 }

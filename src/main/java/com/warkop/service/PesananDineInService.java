@@ -5,179 +5,224 @@ import com.warkop.entity.Menu;
 import com.warkop.entity.Pelanggan;
 import com.warkop.entity.PesananDineIn;
 import com.warkop.entity.PesananDineInDetail;
+import com.warkop.entity.enums.JenisPesanan;
+import com.warkop.entity.enums.MetodePembayaran;
+import com.warkop.entity.enums.StatusPembayaran;
 import com.warkop.repository.KaryawanRepository;
 import com.warkop.repository.MenuRepository;
 import com.warkop.repository.PelangganRepository;
 import com.warkop.repository.PesananDineInRepository;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Clock;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Random;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 public class PesananDineInService {
 
-    public static final String STATUS_BELUM_LUNAS = "BELUM_LUNAS";
-    public static final String STATUS_LUNAS = "LUNAS";
-    public static final String METODE_QRIS = "QRIS";
-    public static final String METODE_TUNAI = "TUNAI";
-    public static final String METODE_TRANSFER = "TRANSFER";
+    public static final String STATUS_BELUM_LUNAS = StatusPembayaran.BELUM_LUNAS.name();
+    public static final String STATUS_LUNAS = StatusPembayaran.LUNAS.name();
+    public static final String METODE_QRIS = MetodePembayaran.QRIS.name();
+    public static final String METODE_TUNAI = MetodePembayaran.TUNAI.name();
+    public static final String METODE_TRANSFER = MetodePembayaran.TRANSFER.name();
 
-    @Autowired
-    private PesananDineInRepository pesananDineInRepository;
+    private final PesananDineInRepository pesananDineInRepository;
+    private final PelangganRepository pelangganRepository;
+    private final KaryawanRepository karyawanRepository;
+    private final MenuRepository menuRepository;
+    private final PembayaranService pembayaranService;
+    private final TransactionCodeGenerator codeGenerator;
+    private final Clock clock;
 
-    @Autowired
-    private PelangganRepository pelangganRepository;
+    public PesananDineInService(PesananDineInRepository pesananDineInRepository,
+                                PelangganRepository pelangganRepository,
+                                KaryawanRepository karyawanRepository,
+                                MenuRepository menuRepository,
+                                PembayaranService pembayaranService,
+                                TransactionCodeGenerator codeGenerator,
+                                Clock clock) {
+        this.pesananDineInRepository = pesananDineInRepository;
+        this.pelangganRepository = pelangganRepository;
+        this.karyawanRepository = karyawanRepository;
+        this.menuRepository = menuRepository;
+        this.pembayaranService = pembayaranService;
+        this.codeGenerator = codeGenerator;
+        this.clock = clock;
+    }
 
-    @Autowired
-    private KaryawanRepository karyawanRepository;
-
-    @Autowired
-    private MenuRepository menuRepository;
-
-    @Autowired(required = false)
-    private PembayaranService pembayaranService;
-
+    @Transactional(readOnly = true)
     public List<PesananDineIn> getAllPesananDineIn() {
         List<PesananDineIn> list = new ArrayList<>(pesananDineInRepository.findAll());
         list.sort(Comparator.comparing(PesananDineIn::getId, Comparator.nullsLast(Comparator.reverseOrder())));
         return list;
     }
 
+    @Transactional(readOnly = true)
+    public Page<PesananDineIn> getPesananDineInPage(Pageable pageable) {
+        Page<Long> idPage = pesananDineInRepository.findPageIds(pageable);
+        if (idPage.isEmpty()) {
+            return new PageImpl<>(List.of(), pageable, idPage.getTotalElements());
+        }
+        Map<Long, PesananDineIn> byId = pesananDineInRepository.findWithDetailsByIdIn(idPage.getContent()).stream()
+                .collect(Collectors.toMap(PesananDineIn::getId, Function.identity(), (a, b) -> a));
+        List<PesananDineIn> ordered = new ArrayList<>(idPage.getContent().size());
+        for (Long id : idPage.getContent()) {
+            PesananDineIn item = byId.get(id);
+            if (item != null) {
+                ordered.add(item);
+            }
+        }
+        return new PageImpl<>(ordered, pageable, idPage.getTotalElements());
+    }
+
+    @Transactional(readOnly = true)
     public PesananDineIn getPesananDineInById(Long id) throws ServiceException {
-        return pesananDineInRepository.findById(id)
-                .orElseThrow(() -> new ServiceException("Pesanan Dine-In dengan id " + id + " tidak ditemukan"));
+        return pesananDineInRepository.findWithDetailsById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Pesanan Dine-In dengan id " + id + " tidak ditemukan"));
     }
 
     @Transactional(rollbackFor = ServiceException.class)
-    public void savePesananDineIn(PesananDineIn pesanan) throws ServiceException {
+    public PesananDineIn savePesananDineIn(PesananDineIn pesanan) throws ServiceException {
         validateBasicFields(pesanan);
         attachValidatedRelations(pesanan);
 
-        Map<Long, Integer> requestedItems = extractNormalizedItems(pesanan);
+        // TreeMap mengurutkan menuId secara ascending agar urutan PESSIMISTIC_WRITE lock deterministik (bebas deadlock).
+        Map<Long, Integer> requestedItems = extractNormalizedItemsSorted(pesanan);
         List<PesananDineInDetail> resolvedDetails = new ArrayList<>();
-        double totalHarga = 0.0;
+        BigDecimal totalHarga = BigDecimal.ZERO;
         int totalJumlah = 0;
         Menu firstMenu = null;
 
         for (Map.Entry<Long, Integer> entry : requestedItems.entrySet()) {
             Long menuId = entry.getKey();
             int qty = entry.getValue();
-            Menu menu = menuRepository.findById(menuId)
-                    .orElseThrow(() -> new ServiceException("Menu dengan id " + menuId + " tidak ditemukan"));
+            Menu menu = menuRepository.findByIdForUpdate(menuId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Menu dengan id " + menuId + " tidak ditemukan"));
 
             int stokTersedia = menu.getStok() != null ? menu.getStok() : 0;
             if (stokTersedia < qty) {
-                throw new ServiceException("Stok menu " + menu.getNama() + " tidak mencukupi (tersisa " + stokTersedia + ")");
+                throw new BusinessConflictException("Stok menu " + menu.getNama() + " tidak mencukupi (tersisa " + stokTersedia + ")");
             }
             menu.setStok(stokTersedia - qty);
             menuRepository.save(menu);
 
-            double subtotal = menu.getHarga() * qty;
-            resolvedDetails.add(new PesananDineInDetail(pesanan, menu, qty, subtotal));
-            totalHarga += subtotal;
+            BigDecimal hargaSatuan = safeAmount(menu.getHarga());
+            BigDecimal subtotal = hargaSatuan.multiply(BigDecimal.valueOf(qty)).setScale(2, RoundingMode.HALF_UP);
+            resolvedDetails.add(new PesananDineInDetail(pesanan, menu, menu.getNama(), hargaSatuan, qty, subtotal));
+            totalHarga = totalHarga.add(subtotal);
             totalJumlah += qty;
             if (firstMenu == null) {
                 firstMenu = menu;
             }
         }
 
-        // Tanggal pesanan selalu hari ini, abaikan tanggal dari input.
-        pesanan.setTanggalPesanan(LocalDate.now());
-        String status = normalizeStatus(pesanan.getStatusPembayaran(), STATUS_BELUM_LUNAS);
+        // Tanggal pesanan selalu hari ini sesuai timezone aplikasi, abaikan tanggal dari input.
+        LocalDate today = LocalDate.now(clock);
+        pesanan.setTanggalPesanan(today);
+        StatusPembayaran status = pesanan.getStatusPembayaran() != null
+                ? pesanan.getStatusPembayaran()
+                : StatusPembayaran.BELUM_LUNAS;
 
-        String dateString = pesanan.getTanggalPesanan().format(DateTimeFormatter.ofPattern("ddMMyyyy"));
-        int randomNum = 1000 + new Random().nextInt(9000);
-        pesanan.setNomorPesanan("DI-" + dateString + "-" + randomNum);
+        pesanan.setNomorPesanan(codeGenerator.generate("DI", today));
         pesanan.setMenu(firstMenu);
         pesanan.setJumlah(totalJumlah);
-        pesanan.setTotalHarga(totalHarga);
+        pesanan.setTotalHarga(totalHarga.setScale(2, RoundingMode.HALF_UP));
         pesanan.setDetails(resolvedDetails);
-        applyPaymentFields(pesanan, status, pesanan.getMetodePembayaran(), pesanan.getUangBayar(), totalHarga);
+        applyPaymentFields(pesanan, status, pesanan.getMetodePembayaran(), pesanan.getUangBayar(), pesanan.getTotalHarga());
 
         PesananDineIn saved = pesananDineInRepository.save(pesanan);
-        Long savedId = saved != null && saved.getId() != null ? saved.getId() : pesanan.getId();
-        if (STATUS_LUNAS.equals(pesanan.getStatusPembayaran()) && pembayaranService != null) {
+        PesananDineIn result = saved != null ? saved : pesanan;
+        if (StatusPembayaran.LUNAS.equals(result.getStatusPembayaran()) && pembayaranService != null) {
             pembayaranService.catatPembayaranPesanan(
-                    PembayaranService.JENIS_DINE_IN,
-                    savedId,
-                    pesanan.getNomorPesanan(),
-                    pesanan.getPelanggan() != null ? pesanan.getPelanggan().getNama() : "-",
-                    pesanan.getKaryawan() != null ? pesanan.getKaryawan().getNama() : "-",
-                    pesanan.getMetodePembayaran(),
-                    pesanan.getTotalHarga(),
-                    pesanan.getUangBayar(),
-                    pesanan.getKembalian(),
-                    "Meja: " + pesanan.getNomorMeja());
+                    JenisPesanan.DINE_IN,
+                    result.getId(),
+                    result.getNomorPesanan(),
+                    result.getPelanggan() != null ? result.getPelanggan().getNama() : "-",
+                    result.getKaryawan() != null ? result.getKaryawan().getNama() : "-",
+                    result.getMetodePembayaran(),
+                    result.getTotalHarga(),
+                    result.getUangBayar(),
+                    result.getKembalian(),
+                    "Meja: " + result.getNomorMeja());
         }
+        return result;
     }
 
     @Transactional(rollbackFor = ServiceException.class)
-    public void updatePesananDineIn(Long id, PesananDineIn pesanan) throws ServiceException {
-        PesananDineIn existing = getPesananDineInById(id);
+    public PesananDineIn updatePesananDineIn(Long id, PesananDineIn pesanan) throws ServiceException {
+        PesananDineIn existing = getPesananDineInByIdForUpdate(id);
+        if (StatusPembayaran.LUNAS.equals(existing.getStatusPembayaran())) {
+            throw new BusinessConflictException("Pesanan Dine-In " + existing.getNomorPesanan()
+                    + " sudah berstatus LUNAS dan tidak dapat diubah");
+        }
 
         validateBasicFields(pesanan);
         attachValidatedRelations(pesanan);
 
-        Map<Long, Integer> requestedItems = extractNormalizedItems(pesanan);
-        Map<Long, Menu> touchedMenus = new LinkedHashMap<>();
+        Map<Long, Integer> requestedItems = extractNormalizedItemsSorted(pesanan);
+        Map<Long, Integer> oldItems = extractExistingItemQuantities(existing);
+
+        // Kunci seluruh menu yang terlibat (lama + baru) dalam urutan ID ascending untuk mencegah deadlock.
+        Set<Long> allMenuIds = new TreeSet<>();
+        allMenuIds.addAll(oldItems.keySet());
+        allMenuIds.addAll(requestedItems.keySet());
+
+        Map<Long, Menu> lockedMenus = new LinkedHashMap<>();
+        for (Long menuId : allMenuIds) {
+            Menu locked = menuRepository.findByIdForUpdate(menuId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Menu dengan id " + menuId + " tidak ditemukan"));
+            lockedMenus.put(menuId, locked);
+        }
 
         // Kembalikan stok dari item pesanan lama terlebih dahulu.
-        if (existing.getDetails() != null && !existing.getDetails().isEmpty()) {
-            for (PesananDineInDetail oldDetail : existing.getDetails()) {
-                Menu oldMenu = oldDetail.getMenu();
-                int oldQty = oldDetail.getJumlah() != null ? oldDetail.getJumlah() : 0;
-                if (oldMenu != null && oldMenu.getId() != null && oldQty > 0) {
-                    Menu managed = touchedMenus.computeIfAbsent(oldMenu.getId(), k -> oldMenu);
-                    managed.setStok((managed.getStok() != null ? managed.getStok() : 0) + oldQty);
-                }
-            }
-        } else if (existing.getMenu() != null && existing.getMenu().getId() != null
-                && existing.getJumlah() != null && existing.getJumlah() > 0) {
-            Menu oldMenu = existing.getMenu();
-            Menu managed = touchedMenus.computeIfAbsent(oldMenu.getId(), k -> oldMenu);
-            managed.setStok((managed.getStok() != null ? managed.getStok() : 0) + existing.getJumlah());
+        for (Map.Entry<Long, Integer> oldEntry : oldItems.entrySet()) {
+            Menu m = lockedMenus.get(oldEntry.getKey());
+            m.setStok((m.getStok() != null ? m.getStok() : 0) + oldEntry.getValue());
         }
 
         List<PesananDineInDetail> newDetails = new ArrayList<>();
-        double totalHarga = 0.0;
+        BigDecimal totalHarga = BigDecimal.ZERO;
         int totalJumlah = 0;
         Menu firstMenu = null;
 
         for (Map.Entry<Long, Integer> entry : requestedItems.entrySet()) {
             Long menuId = entry.getKey();
             int qty = entry.getValue();
-            Menu menu = touchedMenus.get(menuId);
-            if (menu == null) {
-                menu = menuRepository.findById(menuId)
-                        .orElseThrow(() -> new ServiceException("Menu dengan id " + menuId + " tidak ditemukan"));
-                touchedMenus.put(menuId, menu);
-            }
+            Menu menu = lockedMenus.get(menuId);
 
             int stokTersedia = menu.getStok() != null ? menu.getStok() : 0;
             if (stokTersedia < qty) {
-                throw new ServiceException("Stok menu " + menu.getNama() + " tidak mencukupi (tersisa " + stokTersedia + ")");
+                throw new BusinessConflictException("Stok menu " + menu.getNama() + " tidak mencukupi (tersisa " + stokTersedia + ")");
             }
             menu.setStok(stokTersedia - qty);
 
-            double subtotal = menu.getHarga() * qty;
-            newDetails.add(new PesananDineInDetail(existing, menu, qty, subtotal));
-            totalHarga += subtotal;
+            BigDecimal hargaSatuan = safeAmount(menu.getHarga());
+            BigDecimal subtotal = hargaSatuan.multiply(BigDecimal.valueOf(qty)).setScale(2, RoundingMode.HALF_UP);
+            newDetails.add(new PesananDineInDetail(existing, menu, menu.getNama(), hargaSatuan, qty, subtotal));
+            totalHarga = totalHarga.add(subtotal);
             totalJumlah += qty;
             if (firstMenu == null) {
                 firstMenu = menu;
             }
         }
 
-        for (Menu m : touchedMenus.values()) {
+        for (Menu m : lockedMenus.values()) {
             menuRepository.save(m);
         }
 
@@ -187,15 +232,18 @@ public class PesananDineInService {
         existing.setCatatan(pesanan.getCatatan());
         existing.setMenu(firstMenu);
         existing.setJumlah(totalJumlah);
-        existing.setTotalHarga(totalHarga);
-        existing.setStatusPembayaran(normalizeStatus(
-                pesanan.getStatusPembayaran(),
-                existing.getStatusPembayaran() != null ? existing.getStatusPembayaran() : STATUS_BELUM_LUNAS));
+        existing.setTotalHarga(totalHarga.setScale(2, RoundingMode.HALF_UP));
+        // Status pembayaran tidak boleh diubah lewat endpoint update (pelunasan wajib lewat endpoint pembayaran).
+        existing.setStatusPembayaran(StatusPembayaran.BELUM_LUNAS);
+        existing.setMetodePembayaran(null);
+        existing.setUangBayar(null);
+        existing.setKembalian(null);
 
         existing.getDetails().clear();
         existing.getDetails().addAll(newDetails);
 
-        pesananDineInRepository.save(existing);
+        PesananDineIn saved = pesananDineInRepository.save(existing);
+        return saved != null ? saved : existing;
     }
 
     @Transactional(rollbackFor = ServiceException.class)
@@ -204,14 +252,19 @@ public class PesananDineInService {
     }
 
     @Transactional(rollbackFor = ServiceException.class)
-    public PesananDineIn bayarPesananDineIn(Long id, String metodePembayaran, Double uangBayar) throws ServiceException {
-        PesananDineIn existing = getPesananDineInById(id);
-        double total = existing.getTotalHarga() != null ? existing.getTotalHarga() : 0.0;
-        applyPaymentFields(existing, STATUS_LUNAS, metodePembayaran, uangBayar, total);
+    public PesananDineIn bayarPesananDineIn(Long id, String metodePembayaran, BigDecimal uangBayar) throws ServiceException {
+        PesananDineIn existing = getPesananDineInByIdForUpdate(id);
+        if (StatusPembayaran.LUNAS.equals(existing.getStatusPembayaran())) {
+            throw new BusinessConflictException("Pesanan Dine-In " + existing.getNomorPesanan()
+                    + " sudah berstatus LUNAS dan tidak dapat dibayar ulang");
+        }
+        MetodePembayaran metode = resolveMetodePembayaran(metodePembayaran);
+        BigDecimal total = safeAmount(existing.getTotalHarga());
+        applyPaymentFields(existing, StatusPembayaran.LUNAS, metode, uangBayar, total);
         pesananDineInRepository.save(existing);
         if (pembayaranService != null) {
             pembayaranService.catatPembayaranPesanan(
-                    PembayaranService.JENIS_DINE_IN,
+                    JenisPesanan.DINE_IN,
                     existing.getId(),
                     existing.getNomorPesanan(),
                     existing.getPelanggan() != null ? existing.getPelanggan().getNama() : "-",
@@ -227,33 +280,43 @@ public class PesananDineInService {
 
     @Transactional(rollbackFor = ServiceException.class)
     public void deletePesananDineInById(Long id) throws ServiceException {
-        PesananDineIn existing = getPesananDineInById(id);
-        if (existing.getDetails() != null && !existing.getDetails().isEmpty()) {
-            Map<Long, Menu> restoredMenus = new LinkedHashMap<>();
-            for (PesananDineInDetail detail : existing.getDetails()) {
-                Menu menu = detail.getMenu();
-                int qty = detail.getJumlah() != null ? detail.getJumlah() : 0;
-                if (menu != null && qty > 0) {
-                    Menu target = menu.getId() != null
-                            ? restoredMenus.computeIfAbsent(menu.getId(), k -> menu)
-                            : menu;
-                    target.setStok((target.getStok() != null ? target.getStok() : 0) + qty);
-                    if (menu.getId() == null) {
-                        menuRepository.save(target);
-                    }
-                }
-            }
-            for (Menu m : restoredMenus.values()) {
-                menuRepository.save(m);
-            }
-        } else {
-            Menu menu = existing.getMenu();
-            if (menu != null && existing.getJumlah() != null && existing.getJumlah() > 0) {
-                menu.setStok((menu.getStok() != null ? menu.getStok() : 0) + existing.getJumlah());
-                menuRepository.save(menu);
+        PesananDineIn existing = getPesananDineInByIdForUpdate(id);
+        if (StatusPembayaran.LUNAS.equals(existing.getStatusPembayaran())) {
+            throw new BusinessConflictException("Pesanan Dine-In " + existing.getNomorPesanan()
+                    + " sudah berstatus LUNAS dan tidak dapat dihapus");
+        }
+
+        Map<Long, Integer> oldItems = extractExistingItemQuantities(existing);
+        for (Map.Entry<Long, Integer> entry : oldItems.entrySet()) {
+            Menu locked = menuRepository.findByIdForUpdate(entry.getKey()).orElse(null);
+            if (locked != null) {
+                locked.setStok((locked.getStok() != null ? locked.getStok() : 0) + entry.getValue());
+                menuRepository.save(locked);
             }
         }
         pesananDineInRepository.deleteById(id);
+    }
+
+    private PesananDineIn getPesananDineInByIdForUpdate(Long id) throws ServiceException {
+        return pesananDineInRepository.findWithDetailsByIdForUpdate(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Pesanan Dine-In dengan id " + id + " tidak ditemukan"));
+    }
+
+    private Map<Long, Integer> extractExistingItemQuantities(PesananDineIn existing) {
+        Map<Long, Integer> items = new TreeMap<>();
+        if (existing.getDetails() != null && !existing.getDetails().isEmpty()) {
+            for (PesananDineInDetail detail : existing.getDetails()) {
+                Menu m = detail.getMenu();
+                int qty = detail.getJumlah() != null ? detail.getJumlah() : 0;
+                if (m != null && m.getId() != null && qty > 0) {
+                    items.merge(m.getId(), qty, Integer::sum);
+                }
+            }
+        } else if (existing.getMenu() != null && existing.getMenu().getId() != null
+                && existing.getJumlah() != null && existing.getJumlah() > 0) {
+            items.merge(existing.getMenu().getId(), existing.getJumlah(), Integer::sum);
+        }
+        return items;
     }
 
     private void validateBasicFields(PesananDineIn pesanan) throws ServiceException {
@@ -277,8 +340,8 @@ public class PesananDineInService {
         }
     }
 
-    private Map<Long, Integer> extractNormalizedItems(PesananDineIn pesanan) throws ServiceException {
-        Map<Long, Integer> items = new LinkedHashMap<>();
+    private Map<Long, Integer> extractNormalizedItemsSorted(PesananDineIn pesanan) throws ServiceException {
+        Map<Long, Integer> items = new TreeMap<>();
         if (pesanan.getDetails() != null && !pesanan.getDetails().isEmpty()) {
             for (PesananDineInDetail detail : pesanan.getDetails()) {
                 if (detail.getMenu() == null || detail.getMenu().getId() == null) {
@@ -295,45 +358,40 @@ public class PesananDineInService {
         return items;
     }
 
-    private String normalizeStatus(String status, String fallback) {
-        if (status == null || status.trim().isEmpty()) {
-            return fallback;
-        }
-        if (STATUS_LUNAS.equalsIgnoreCase(status.trim())) {
-            return STATUS_LUNAS;
-        }
-        return STATUS_BELUM_LUNAS;
-    }
-
-    private String normalizeMetodePembayaran(String metode) throws ServiceException {
+    public MetodePembayaran resolveMetodePembayaran(String metode) throws ServiceException {
         if (metode == null || metode.trim().isEmpty()) {
-            return METODE_QRIS;
+            return MetodePembayaran.QRIS;
         }
-        String upper = metode.trim().toUpperCase();
-        if (METODE_QRIS.equals(upper) || METODE_TUNAI.equals(upper) || METODE_TRANSFER.equals(upper)) {
-            return upper;
+        MetodePembayaran parsed = MetodePembayaran.fromStringOrNull(metode);
+        if (parsed == null) {
+            throw new ServiceException("Metode pembayaran tidak valid: " + metode + " (pilih QRIS, TUNAI, atau TRANSFER)");
         }
-        throw new ServiceException("Metode pembayaran tidak valid: " + metode + " (pilih QRIS, TUNAI, atau TRANSFER)");
+        return parsed;
     }
 
-    private void applyPaymentFields(PesananDineIn target, String status, String metodeInput, Double uangBayarInput, double totalHarga)
-            throws ServiceException {
-        if (STATUS_LUNAS.equals(status)) {
-            String metode = normalizeMetodePembayaran(metodeInput);
-            target.setStatusPembayaran(STATUS_LUNAS);
-            target.setMetodePembayaran(metode);
-            if (METODE_TUNAI.equals(metode)) {
-                if (uangBayarInput == null || uangBayarInput < totalHarga) {
-                    throw new ServiceException("Uang bayar tunai kurang dari total pesanan (Rp " + Math.round(totalHarga) + ")");
+    private void applyPaymentFields(PesananDineIn target, StatusPembayaran status, MetodePembayaran metodeInput,
+                                    BigDecimal uangBayarInput, BigDecimal totalHarga) throws ServiceException {
+        if (StatusPembayaran.LUNAS.equals(status)) {
+            MetodePembayaran metode = metodeInput != null ? metodeInput : MetodePembayaran.QRIS;
+            BigDecimal uangBayar;
+            BigDecimal kembalian;
+            if (MetodePembayaran.TUNAI.equals(metode)) {
+                if (uangBayarInput == null || uangBayarInput.compareTo(totalHarga) < 0) {
+                    throw new ServiceException("Uang bayar tunai kurang dari total pesanan (Rp "
+                            + totalHarga.setScale(0, RoundingMode.HALF_UP) + ")");
                 }
-                target.setUangBayar(uangBayarInput);
-                target.setKembalian(uangBayarInput - totalHarga);
+                uangBayar = uangBayarInput.setScale(2, RoundingMode.HALF_UP);
+                kembalian = uangBayarInput.subtract(totalHarga).setScale(2, RoundingMode.HALF_UP);
             } else {
-                target.setUangBayar(totalHarga);
-                target.setKembalian(0.0);
+                uangBayar = totalHarga.setScale(2, RoundingMode.HALF_UP);
+                kembalian = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
             }
+            target.setStatusPembayaran(StatusPembayaran.LUNAS);
+            target.setMetodePembayaran(metode);
+            target.setUangBayar(uangBayar);
+            target.setKembalian(kembalian);
         } else {
-            target.setStatusPembayaran(STATUS_BELUM_LUNAS);
+            target.setStatusPembayaran(StatusPembayaran.BELUM_LUNAS);
             target.setMetodePembayaran(null);
             target.setUangBayar(null);
             target.setKembalian(null);
@@ -342,13 +400,17 @@ public class PesananDineInService {
 
     private void attachValidatedRelations(PesananDineIn pesanan) throws ServiceException {
         Pelanggan existingPelanggan = pelangganRepository.findById(pesanan.getPelanggan().getId())
-                .orElseThrow(() -> new ServiceException(
+                .orElseThrow(() -> new ResourceNotFoundException(
                         "Pelanggan dengan id " + pesanan.getPelanggan().getId() + " tidak ditemukan"));
         Karyawan existingKaryawan = karyawanRepository.findById(pesanan.getKaryawan().getId())
-                .orElseThrow(() -> new ServiceException(
+                .orElseThrow(() -> new ResourceNotFoundException(
                         "Karyawan dengan id " + pesanan.getKaryawan().getId() + " tidak ditemukan"));
 
         pesanan.setPelanggan(existingPelanggan);
         pesanan.setKaryawan(existingKaryawan);
+    }
+
+    private BigDecimal safeAmount(BigDecimal value) {
+        return value != null ? value : BigDecimal.ZERO;
     }
 }

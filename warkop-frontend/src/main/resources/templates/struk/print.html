@@ -59,9 +59,9 @@
 
       <div th:if="${pesanan.details != null and !#lists.isEmpty(pesanan.details)}">
         <div th:each="d : ${pesanan.details}" class="mb-2">
-          <div class="fw-bold" th:text="${d.menu != null ? d.menu.nama : '-'}">Kopi Hitam</div>
+          <div class="fw-bold" th:text="${d.effectiveNamaMenu}">Kopi Hitam</div>
           <div class="receipt-line">
-            <span th:text="${d.jumlah} + ' x Rp ' + ${d.menu != null ? #numbers.formatDecimal(d.menu.harga, 0, 'POINT', 0, 'COMMA') : '0'}">2 x Rp 6.000</span>
+            <span th:text="${d.jumlah} + ' x Rp ' + ${#numbers.formatDecimal(d.effectiveHargaSatuan, 0, 'POINT', 0, 'COMMA')}">2 x Rp 6.000</span>
             <strong th:text="'Rp ' + ${#numbers.formatDecimal(d.subtotal, 0, 'POINT', 0, 'COMMA')}">Rp 12.000</strong>
           </div>
         </div>
@@ -156,7 +156,7 @@
               Konfirmasi Lunas
             </button>
           </form>
-          <button type="button" onclick="window.print()" class="btn btn-paper">
+          <button type="button" data-print-trigger="true" class="btn btn-paper">
             Cetak Struk / Simpan PDF
           </button>
           <a th:href="@{${detailUrl}}" class="btn btn-paper">Kembali ke detail</a>

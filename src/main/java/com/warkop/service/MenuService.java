@@ -2,47 +2,66 @@ package com.warkop.service;
 
 import com.warkop.entity.Menu;
 import com.warkop.repository.MenuRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Service
 public class MenuService {
-    @Autowired
-    private MenuRepository menuRepository;
+    private final MenuRepository menuRepository;
 
+    public MenuService(MenuRepository menuRepository) {
+        this.menuRepository = menuRepository;
+    }
+
+    @Transactional(readOnly = true)
     public List<Menu> getAllMenu() {
         return menuRepository.findAll();
     }
 
-    public void saveMenu(Menu menu) throws ServiceException {
-        validate(menu);
-        menuRepository.save(menu);
+    @Transactional(readOnly = true)
+    public Page<Menu> getMenuPage(Pageable pageable) {
+        return menuRepository.findAll(pageable);
     }
 
+    @Transactional(rollbackFor = ServiceException.class)
+    public Menu saveMenu(Menu menu) throws ServiceException {
+        validate(menu);
+        return menuRepository.save(menu);
+    }
+
+    @Transactional(readOnly = true)
     public Menu getMenuById(Long id) throws ServiceException {
         return menuRepository.findById(id)
-                .orElseThrow(() -> new ServiceException("Menu dengan id " + id + " tidak ditemukan"));
+                .orElseThrow(() -> new ResourceNotFoundException("Menu dengan id " + id + " tidak ditemukan"));
     }
 
-    public void updateMenu(Long id, Menu menu) throws ServiceException {
+    @Transactional(rollbackFor = ServiceException.class)
+    public Menu updateMenu(Long id, Menu menu) throws ServiceException {
         validate(menu);
         Menu existing = getMenuById(id);
-        menu.setId(existing.getId());
-        menuRepository.save(menu);
+        existing.setNama(menu.getNama().trim());
+        existing.setKategori(menu.getKategori());
+        existing.setHarga(menu.getHarga());
+        existing.setStok(menu.getStok());
+        return menuRepository.save(existing);
     }
 
+    @Transactional(rollbackFor = ServiceException.class)
     public void deleteMenuById(Long id) throws ServiceException {
         if (!menuRepository.existsById(id)) {
-            throw new ServiceException("Menu dengan id " + id + " tidak ditemukan");
+            throw new ResourceNotFoundException("Menu dengan id " + id + " tidak ditemukan");
         }
         try {
             menuRepository.deleteById(id);
             menuRepository.flush();
         } catch (DataIntegrityViolationException e) {
-            throw new ServiceException("Menu tidak dapat dihapus karena masih digunakan pada transaksi pesanan");
+            throw new BusinessConflictException("Menu tidak dapat dihapus karena masih digunakan pada transaksi pesanan");
         }
     }
 
@@ -50,7 +69,7 @@ public class MenuService {
         if (menu.getNama() == null || menu.getNama().trim().isEmpty()) {
             throw new ServiceException("Nama menu tidak boleh kosong");
         }
-        if (menu.getHarga() == null || menu.getHarga() <= 0) {
+        if (menu.getHarga() == null || menu.getHarga().compareTo(BigDecimal.ZERO) <= 0) {
             throw new ServiceException("Harga menu harus lebih dari 0");
         }
         if (menu.getStok() == null || menu.getStok() < 0) {

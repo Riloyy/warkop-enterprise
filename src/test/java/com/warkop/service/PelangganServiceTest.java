@@ -1,19 +1,24 @@
 package com.warkop.service;
 
 import com.warkop.entity.Pelanggan;
+import com.warkop.entity.enums.TipePelanggan;
 import com.warkop.repository.PelangganRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -23,19 +28,26 @@ class PelangganServiceTest {
     @Mock
     private PelangganRepository pelangganRepository;
 
-    @InjectMocks
     private PelangganService pelangganService;
+    private Clock fixedClock;
+
+    @BeforeEach
+    void setUp() {
+        fixedClock = Clock.fixed(Instant.parse("2026-12-20T05:00:00Z"), ZoneId.of("Asia/Jakarta"));
+        pelangganService = new PelangganService(pelangganRepository, fixedClock);
+    }
 
     @Test
-    void saveShouldDefaultToMemberAndRequireValidPhone() throws ServiceException {
+    void saveShouldDefaultToMemberAndUseInjectedClockDate() throws ServiceException {
         Pelanggan member = new Pelanggan();
         member.setNama("Budi Santoso");
         member.setNoHp("081234567890");
+        when(pelangganRepository.save(any(Pelanggan.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        pelangganService.savePelanggan(member);
+        Pelanggan saved = pelangganService.savePelanggan(member);
 
-        assertEquals(PelangganService.TIPE_MEMBER, member.getTipePelanggan());
-        assertNotNull(member.getTanggalDaftar());
+        assertEquals(TipePelanggan.MEMBER, saved.getTipePelanggan());
+        assertEquals(LocalDate.of(2026, 12, 20), saved.getTanggalDaftar());
         verify(pelangganRepository).save(member);
     }
 
@@ -44,7 +56,7 @@ class PelangganServiceTest {
         Pelanggan member = new Pelanggan();
         member.setNama("Budi Santoso");
         member.setNoHp("-");
-        member.setTipePelanggan(PelangganService.TIPE_MEMBER);
+        member.setTipePelanggan(TipePelanggan.MEMBER);
 
         ServiceException ex = assertThrows(ServiceException.class, () -> pelangganService.savePelanggan(member));
         assertEquals("No HP pelanggan member tidak boleh kosong", ex.getMessage());
@@ -54,13 +66,14 @@ class PelangganServiceTest {
     void saveNonMemberShouldAllowPlaceholderContact() throws ServiceException {
         Pelanggan tamu = new Pelanggan();
         tamu.setNama("Pemesan Langsung");
-        tamu.setTipePelanggan(PelangganService.TIPE_NON_MEMBER);
+        tamu.setTipePelanggan(TipePelanggan.NON_MEMBER);
+        when(pelangganRepository.save(any(Pelanggan.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        pelangganService.savePelanggan(tamu);
+        Pelanggan saved = pelangganService.savePelanggan(tamu);
 
-        assertEquals(PelangganService.TIPE_NON_MEMBER, tamu.getTipePelanggan());
-        assertEquals("-", tamu.getNoHp());
-        assertEquals("-", tamu.getAlamat());
+        assertEquals(TipePelanggan.NON_MEMBER, saved.getTipePelanggan());
+        assertEquals("-", saved.getNoHp());
+        assertEquals("-", saved.getAlamat());
         verify(pelangganRepository).save(tamu);
     }
 
@@ -70,17 +83,19 @@ class PelangganServiceTest {
         legacyMember.setId(1L);
         legacyMember.setNama("Budi");
         legacyMember.setNoHp("081234567890");
+        legacyMember.setTipePelanggan(null);
 
         Pelanggan legacyNonMember = new Pelanggan();
         legacyNonMember.setId(2L);
         legacyNonMember.setNama("Tamu");
         legacyNonMember.setNoHp("-");
+        legacyNonMember.setTipePelanggan(null);
 
         when(pelangganRepository.findAll()).thenReturn(List.of(legacyMember, legacyNonMember));
 
         List<Pelanggan> result = pelangganService.getAllPelanggan();
-        assertEquals(PelangganService.TIPE_MEMBER, result.get(0).getTipePelanggan());
-        assertEquals(PelangganService.TIPE_NON_MEMBER, result.get(1).getTipePelanggan());
+        assertEquals(TipePelanggan.MEMBER, result.get(0).getTipePelanggan());
+        assertEquals(TipePelanggan.NON_MEMBER, result.get(1).getTipePelanggan());
     }
 
     @Test
@@ -89,19 +104,21 @@ class PelangganServiceTest {
         existing.setId(2L);
         existing.setNama("Tamu");
         existing.setNoHp("-");
-        existing.setTipePelanggan(PelangganService.TIPE_NON_MEMBER);
+        existing.setTipePelanggan(TipePelanggan.NON_MEMBER);
 
         when(pelangganRepository.findById(2L)).thenReturn(Optional.of(existing));
+        when(pelangganRepository.save(any(Pelanggan.class))).thenAnswer(inv -> inv.getArgument(0));
 
         Pelanggan promoted = new Pelanggan();
         promoted.setNama("Tamu");
         promoted.setNoHp("081299998888");
         promoted.setAlamat("Jl. Melati No. 5");
-        promoted.setTipePelanggan(PelangganService.TIPE_MEMBER);
+        promoted.setTipePelanggan(TipePelanggan.MEMBER);
 
-        pelangganService.updatePelanggan(2L, promoted);
+        Pelanggan updated = pelangganService.updatePelanggan(2L, promoted);
 
-        assertEquals(PelangganService.TIPE_MEMBER, promoted.getTipePelanggan());
-        verify(pelangganRepository).save(promoted);
+        assertEquals(TipePelanggan.MEMBER, updated.getTipePelanggan());
+        assertEquals("081299998888", updated.getNoHp());
+        verify(pelangganRepository).save(existing);
     }
 }

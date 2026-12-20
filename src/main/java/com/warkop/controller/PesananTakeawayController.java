@@ -1,15 +1,24 @@
 package com.warkop.controller;
 
+import com.warkop.dto.OrderItemRequest;
+import com.warkop.dto.PageResponse;
+import com.warkop.dto.PesananTakeawayRequest;
+import com.warkop.dto.PesananTakeawayResponse;
+import com.warkop.entity.Karyawan;
+import com.warkop.entity.Menu;
+import com.warkop.entity.Pelanggan;
 import com.warkop.entity.PesananTakeaway;
+import com.warkop.entity.PesananTakeawayDetail;
+import com.warkop.entity.enums.StatusPembayaran;
 import com.warkop.model.ApiResponse;
 import com.warkop.model.PaymentRequest;
-import com.warkop.model.Status;
 import com.warkop.service.PesananTakeawayService;
 import com.warkop.service.ServiceException;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpEntity;
+import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -19,152 +28,106 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.math.BigDecimal;
+import java.net.URI;
+import java.util.ArrayList;
 import java.util.List;
 
 @RestController
-@RequestMapping("/pesanan-takeaway")
+@RequestMapping("/api/v1/pesanan-takeaway")
 public class PesananTakeawayController {
-    private static final Logger log = LoggerFactory.getLogger(PesananTakeawayController.class);
 
-    @Autowired
-    private PesananTakeawayService pesananTakeawayService;
+    private final PesananTakeawayService pesananTakeawayService;
 
-    @GetMapping("/getAll")
-    public HttpEntity getAllPesananTakeaway() {
-        Status status = new Status();
-        HttpStatus httpStatus = null;
-        ApiResponse<List<PesananTakeaway>> response = new ApiResponse<>();
-        try {
-            response.setData(pesananTakeawayService.getAllPesananTakeaway());
-            httpStatus = HttpStatus.OK;
-            status.setResponseMessage("Success");
-            status.setResponseCode(HttpStatus.OK.value());
-        } catch (Exception e) {
-            log.error("Error getAllPesananTakeaway", e);
-            status.setResponseCode(HttpStatus.INTERNAL_SERVER_ERROR.value());
-            status.setResponseMessage("We are having server's problem. Sorry for this inconvenience");
-            httpStatus = HttpStatus.INTERNAL_SERVER_ERROR;
-        }
-        response.setStatus(status);
-        return new ResponseEntity<>(response, httpStatus);
+    public PesananTakeawayController(PesananTakeawayService pesananTakeawayService) {
+        this.pesananTakeawayService = pesananTakeawayService;
     }
 
-    @GetMapping("/getById/{id}")
-    public HttpEntity getPesananTakeawayById(@PathVariable Long id) {
-        Status status = new Status();
-        HttpStatus httpStatus = null;
-        ApiResponse<PesananTakeaway> response = new ApiResponse<>();
-        try {
-            response.setData(pesananTakeawayService.getPesananTakeawayById(id));
-            httpStatus = HttpStatus.OK;
-            status.setResponseMessage("Success");
-            status.setResponseCode(HttpStatus.OK.value());
-        } catch (ServiceException se) {
-            status.setResponseCode(HttpStatus.BAD_REQUEST.value());
-            status.setResponseMessage(se.getMessage());
-            httpStatus = HttpStatus.BAD_REQUEST;
-        } catch (Exception e) {
-            log.error("Error getPesananTakeawayById", e);
-            status.setResponseCode(HttpStatus.INTERNAL_SERVER_ERROR.value());
-            status.setResponseMessage("We are having server's problem. Sorry for this inconvenience");
-            httpStatus = HttpStatus.INTERNAL_SERVER_ERROR;
-        }
-        response.setStatus(status);
-        return new ResponseEntity<>(response, httpStatus);
+    @GetMapping
+    public ResponseEntity<ApiResponse<PageResponse<PesananTakeawayResponse>>> getPesananTakeaway(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "50") int size) {
+        Pageable pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 500),
+                Sort.by(Sort.Direction.DESC, "id"));
+        Page<PesananTakeawayResponse> result = pesananTakeawayService.getPesananTakeawayPage(pageable)
+                .map(PesananTakeawayResponse::from);
+        return ResponseEntity.ok(ApiResponse.ok(PageResponse.from(result)));
     }
 
-    @PostMapping("/add")
-    public HttpEntity addPesananTakeaway(@RequestBody PesananTakeaway pesanan) {
-        Status status = new Status();
-        HttpStatus httpStatus = null;
-        try {
-            pesananTakeawayService.savePesananTakeaway(pesanan);
-            httpStatus = HttpStatus.OK;
-            status.setResponseMessage("Success");
-            status.setResponseCode(HttpStatus.OK.value());
-        } catch (ServiceException se) {
-            status.setResponseCode(HttpStatus.BAD_REQUEST.value());
-            status.setResponseMessage(se.getMessage());
-            httpStatus = HttpStatus.BAD_REQUEST;
-        } catch (Exception e) {
-            log.error("Error addPesananTakeaway", e);
-            status.setResponseCode(HttpStatus.INTERNAL_SERVER_ERROR.value());
-            status.setResponseMessage("We are having server's problem. Sorry for this inconvenience");
-            httpStatus = HttpStatus.INTERNAL_SERVER_ERROR;
-        }
-        return new ResponseEntity<>(status, httpStatus);
+    @GetMapping("/{id}")
+    public ResponseEntity<ApiResponse<PesananTakeawayResponse>> getPesananTakeawayById(@PathVariable Long id) throws ServiceException {
+        PesananTakeaway pesanan = pesananTakeawayService.getPesananTakeawayById(id);
+        return ResponseEntity.ok(ApiResponse.ok(PesananTakeawayResponse.from(pesanan)));
     }
 
-    @PutMapping("/update/{id}")
-    public HttpEntity updatePesananTakeaway(@PathVariable Long id, @RequestBody PesananTakeaway pesanan) {
-        Status status = new Status();
-        HttpStatus httpStatus = null;
-        try {
-            pesananTakeawayService.updatePesananTakeaway(id, pesanan);
-            httpStatus = HttpStatus.OK;
-            status.setResponseMessage("Success");
-            status.setResponseCode(HttpStatus.OK.value());
-        } catch (ServiceException se) {
-            status.setResponseCode(HttpStatus.BAD_REQUEST.value());
-            status.setResponseMessage(se.getMessage());
-            httpStatus = HttpStatus.BAD_REQUEST;
-        } catch (Exception e) {
-            log.error("Error updatePesananTakeaway", e);
-            status.setResponseCode(HttpStatus.INTERNAL_SERVER_ERROR.value());
-            status.setResponseMessage("We are having server's problem. Sorry for this inconvenience");
-            httpStatus = HttpStatus.INTERNAL_SERVER_ERROR;
-        }
-        return new ResponseEntity<>(status, httpStatus);
+    @PostMapping
+    public ResponseEntity<ApiResponse<PesananTakeawayResponse>> createPesananTakeaway(
+            @Valid @RequestBody PesananTakeawayRequest request) throws ServiceException {
+        PesananTakeaway saved = pesananTakeawayService.savePesananTakeaway(toEntity(request));
+        PesananTakeawayResponse response = PesananTakeawayResponse.from(saved);
+        URI location = saved != null && saved.getId() != null
+                ? URI.create("/api/v1/pesanan-takeaway/" + saved.getId())
+                : URI.create("/api/v1/pesanan-takeaway");
+        return ResponseEntity.created(location).body(ApiResponse.created(response));
     }
 
-    @PutMapping("/bayar/{id}")
-    public HttpEntity bayarPesananTakeaway(@PathVariable Long id,
-                                           @RequestBody(required = false) PaymentRequest paymentRequest) {
-        Status status = new Status();
-        HttpStatus httpStatus = null;
-        try {
-            PesananTakeaway updated = (paymentRequest == null)
-                    ? pesananTakeawayService.bayarPesananTakeaway(id)
-                    : pesananTakeawayService.bayarPesananTakeaway(
-                            id, paymentRequest.getMetodePembayaran(), paymentRequest.getUangBayar());
-            httpStatus = HttpStatus.OK;
-            String metodeLabel = updated.getMetodePembayaran() != null ? " via " + updated.getMetodePembayaran() : "";
-            status.setResponseMessage("Pembayaran pesanan " + updated.getNomorPesanan() + metodeLabel + " berhasil dikonfirmasi Lunas");
-            status.setResponseCode(HttpStatus.OK.value());
-        } catch (ServiceException se) {
-            status.setResponseCode(HttpStatus.BAD_REQUEST.value());
-            status.setResponseMessage(se.getMessage());
-            httpStatus = HttpStatus.BAD_REQUEST;
-        } catch (Exception e) {
-            log.error("Error bayarPesananTakeaway", e);
-            status.setResponseCode(HttpStatus.INTERNAL_SERVER_ERROR.value());
-            status.setResponseMessage("We are having server's problem. Sorry for this inconvenience");
-            httpStatus = HttpStatus.INTERNAL_SERVER_ERROR;
-        }
-        return new ResponseEntity<>(status, httpStatus);
+    @PutMapping("/{id}")
+    public ResponseEntity<ApiResponse<PesananTakeawayResponse>> updatePesananTakeaway(
+            @PathVariable Long id,
+            @Valid @RequestBody PesananTakeawayRequest request) throws ServiceException {
+        PesananTakeaway updated = pesananTakeawayService.updatePesananTakeaway(id, toEntity(request));
+        return ResponseEntity.ok(ApiResponse.ok("Pesanan Takeaway berhasil diperbarui", PesananTakeawayResponse.from(updated)));
     }
 
-    @DeleteMapping("/deleteById/{id}")
-    public HttpEntity deletePesananTakeawayById(@PathVariable Long id) {
-        Status status = new Status();
-        HttpStatus httpStatus = null;
-        try {
-            pesananTakeawayService.deletePesananTakeawayById(id);
-            httpStatus = HttpStatus.OK;
-            status.setResponseMessage("Success");
-            status.setResponseCode(HttpStatus.OK.value());
-        } catch (ServiceException se) {
-            status.setResponseCode(HttpStatus.BAD_REQUEST.value());
-            status.setResponseMessage(se.getMessage());
-            httpStatus = HttpStatus.BAD_REQUEST;
-        } catch (Exception e) {
-            log.error("Error deletePesananTakeawayById", e);
-            status.setResponseCode(HttpStatus.INTERNAL_SERVER_ERROR.value());
-            status.setResponseMessage("We are having server's problem. Sorry for this inconvenience");
-            httpStatus = HttpStatus.INTERNAL_SERVER_ERROR;
+    @PostMapping("/{id}/pembayaran")
+    public ResponseEntity<ApiResponse<PesananTakeawayResponse>> bayarPesananTakeaway(
+            @PathVariable Long id,
+            @Valid @RequestBody(required = false) PaymentRequest paymentRequest) throws ServiceException {
+        PesananTakeaway updated = (paymentRequest == null)
+                ? pesananTakeawayService.bayarPesananTakeaway(id)
+                : pesananTakeawayService.bayarPesananTakeaway(
+                        id, paymentRequest.getMetodePembayaran(), paymentRequest.getUangBayar());
+        String metodeLabel = updated.getMetodePembayaran() != null ? " via " + updated.getMetodePembayaran().name() : "";
+        String message = "Pembayaran pesanan " + updated.getNomorPesanan() + metodeLabel + " berhasil dikonfirmasi Lunas";
+        return ResponseEntity.ok(ApiResponse.ok(message, PesananTakeawayResponse.from(updated)));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<ApiResponse<Void>> deletePesananTakeawayById(@PathVariable Long id) throws ServiceException {
+        pesananTakeawayService.deletePesananTakeawayById(id);
+        return ResponseEntity.ok(ApiResponse.message(HttpStatus.OK, "Pesanan Takeaway berhasil dihapus"));
+    }
+
+    private PesananTakeaway toEntity(PesananTakeawayRequest request) throws ServiceException {
+        PesananTakeaway entity = new PesananTakeaway();
+        Pelanggan pelanggan = new Pelanggan();
+        pelanggan.setId(request.pelangganId());
+        entity.setPelanggan(pelanggan);
+
+        Karyawan karyawan = new Karyawan();
+        karyawan.setId(request.karyawanId());
+        entity.setKaryawan(karyawan);
+
+        entity.setMetodeAmbil(request.metodeAmbil().trim());
+        entity.setCatatan(request.catatan());
+
+        StatusPembayaran status = StatusPembayaran.fromString(request.statusPembayaran(), StatusPembayaran.BELUM_LUNAS);
+        entity.setStatusPembayaran(status);
+        if (StatusPembayaran.LUNAS.equals(status)) {
+            entity.setMetodePembayaran(pesananTakeawayService.resolveMetodePembayaran(request.metodePembayaran()));
+            entity.setUangBayar(request.uangBayar());
         }
-        return new ResponseEntity<>(status, httpStatus);
+
+        List<PesananTakeawayDetail> details = new ArrayList<>();
+        for (OrderItemRequest item : request.details()) {
+            Menu m = new Menu();
+            m.setId(item.menuId());
+            details.add(new PesananTakeawayDetail(entity, m, item.jumlah(), BigDecimal.ZERO));
+        }
+        entity.setDetails(details);
+        return entity;
     }
 }

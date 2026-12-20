@@ -9,10 +9,10 @@
 
 ## 1. Checklist Persiapan Sebelum Presentasi (10 Menit Sebelum Mulai)
 
-1. **Pastikan MySQL aktif** (`127.0.0.1:3306`, `user: root`, `password: 210802`).
+1. **Pastikan MySQL aktif** (`127.0.0.1:3306`, kredensial diset melalui `.env` / environment variables sesuai `.env.example`).
 2. **Reset & isi ulang data contoh bersih** (opsional jika ingin mulai dari data rapi):
    ```bash
-   mysql -h 127.0.0.1 -u root -p210802 db_warkop < seed.sql
+   mysql -h 127.0.0.1 -u "$DB_USERNAME" -p db_warkop < seed.sql
    ```
    Hasil: `8 Menu`, `5 Pelanggan`, `4 Karyawan`, `5 Pesanan Dine-In`, `5 Pesanan Takeaway` (Total Omzet awal: **Rp 266.000**).
 3. **Jalankan Backend (Port `8090`)** di Terminal 1:

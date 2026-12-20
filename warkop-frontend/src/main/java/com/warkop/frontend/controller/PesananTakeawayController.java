@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -94,7 +95,7 @@ public class PesananTakeawayController {
                                      @RequestParam(required = false) String pelangganNama,
                                      @RequestParam(required = false) String cartItems,
                                      @RequestParam(required = false, defaultValue = "QRIS") String metodePembayaran,
-                                     @RequestParam(required = false) Double uangBayar,
+                                     @RequestParam(required = false) BigDecimal uangBayar,
                                      RedirectAttributes redirectAttributes) {
         try {
             // Pelanggan: ketik nama saja; yang belum ada dibuat otomatis sebagai NON_MEMBER.
@@ -136,7 +137,7 @@ public class PesananTakeawayController {
             for (PesananFormHelper.CartItem item : items) {
                 Menu m = new Menu();
                 m.setId(item.getMenuId());
-                details.add(new PesananTakeawayDetail(m, item.getJumlah(), 0.0));
+                details.add(new PesananTakeawayDetail(m, item.getJumlah(), BigDecimal.ZERO));
                 totalQty += item.getJumlah();
             }
             baru.setDetails(details);
@@ -208,6 +209,12 @@ public class PesananTakeawayController {
         model.addAttribute("activePage", "takeaway");
         try {
             PesananTakeaway pesanan = pesananTakeawayProcess.getPesananTakeawayById(id);
+            if (STATUS_LUNAS.equalsIgnoreCase(pesanan.getStatusPembayaran())) {
+                redirectAttributes.addFlashAttribute("toastMessage",
+                        "Pesanan Takeaway " + pesanan.getNomorPesanan() + " sudah berstatus LUNAS dan tidak dapat diubah.");
+                redirectAttributes.addFlashAttribute("toastType", "failed");
+                return "redirect:/pesanan-takeaway/";
+            }
             model.addAttribute("pesanan", pesanan);
             model.addAttribute("pelangganNama", pesanan.getPelanggan() != null ? pesanan.getPelanggan().getNama() : "");
             model.addAttribute("initialCartItemsJson", PesananFormHelper.toInitialCartJson(pesanan));
@@ -241,13 +248,15 @@ public class PesananTakeawayController {
                 for (PesananFormHelper.CartItem item : items) {
                     Menu m = new Menu();
                     m.setId(item.getMenuId());
-                    details.add(new PesananTakeawayDetail(m, item.getJumlah(), 0.0));
+                    details.add(new PesananTakeawayDetail(m, item.getJumlah(), BigDecimal.ZERO));
                     totalQty += item.getJumlah();
                 }
                 pesanan.setDetails(details);
                 pesanan.setMenu(details.get(0).getMenu());
                 pesanan.setJumlah(totalQty);
             }
+            // Pastikan statusPembayaran tidak pernah di-override melalui form edit.
+            pesanan.setStatusPembayaran(STATUS_BELUM_LUNAS);
             Status status = pesananTakeawayProcess.updatePesananTakeaway(pesanan);
             redirectAttributes.addFlashAttribute("toastMessage",
                     status != null ? status.getResponseMessage() : "Pesanan Takeaway berhasil diperbarui");
@@ -266,7 +275,7 @@ public class PesananTakeawayController {
     public String bayarPesananTakeaway(
             @RequestParam Long id,
             @RequestParam(required = false) String metodePembayaran,
-            @RequestParam(required = false) Double uangBayar,
+            @RequestParam(required = false) BigDecimal uangBayar,
             @RequestParam(required = false) String redirectTo,
             RedirectAttributes redirectAttributes) {
         try {

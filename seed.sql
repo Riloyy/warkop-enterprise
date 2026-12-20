@@ -2,7 +2,7 @@
 -- Seed Data Contoh untuk Demo Presentasi UAS — Warkop Nusantara
 -- Database: db_warkop (MySQL)
 -- Cara menjalankan:
---   mysql -h 127.0.0.1 -u root -p210802 db_warkop < seed.sql
+--   mysql -h 127.0.0.1 -u "$DB_USERNAME" -p db_warkop < seed.sql
 -- ============================================================================
 
 USE db_warkop;
@@ -66,12 +66,12 @@ VALUES
 (4, 'DI-18122026-1004', '2026-12-18', 4, 3, 5, 'Meja 02', 1, 16000, 'Potong jadi 4 bagian', 'BELUM_LUNAS', NULL, NULL, NULL),
 (5, 'DI-18122026-1005', '2026-12-18', 1, 2, 6, 'Meja 04', 4, 24000, 'Tanpa sedotan plastik', 'LUNAS', 'TRANSFER', 24000, 0);
 
-INSERT INTO pesanan_dine_in_detail (id, pesanan_dine_in_id, menu_id, jumlah, subtotal) VALUES
-(1, 1, 1, 2, 12000),
-(2, 2, 3, 2, 28000),
-(3, 3, 2, 3, 42000),
-(4, 4, 5, 1, 16000),
-(5, 5, 6, 4, 24000);
+INSERT INTO pesanan_dine_in_detail (id, pesanan_dine_in_id, menu_id, nama_menu, harga_satuan, jumlah, subtotal) VALUES
+(1, 1, 1, 'Kopi Hitam Tubruk',       6000,  2, 12000),
+(2, 2, 3, 'Indomie Goreng Telur',    14000, 2, 28000),
+(3, 3, 2, 'Kopi Susu Gula Aren',     14000, 3, 42000),
+(4, 4, 5, 'Roti Bakar Cokelat Keju', 16000, 1, 16000),
+(5, 5, 6, 'Es Teh Manis Jumbo',      6000,  4, 24000);
 
 -- ----------------------------------------------------------------------------
 -- 5. DATA TRANSAKSI: PESANAN TAKEAWAY (5 transaksi + detail)
@@ -85,12 +85,12 @@ VALUES
 (4, 'TA-18122026-2004', '2026-12-18', 1, 2, 7, 'ShopeeFood',    2, 30000, 'Keju ekstra di atas', 'BELUM_LUNAS', NULL, NULL, NULL),
 (5, 'TA-18122026-2005', '2026-12-18', 3, 1, 1, 'Ambil Sendiri', 3, 18000, 'Cup tahan panas', 'LUNAS', 'TUNAI', 20000, 2000);
 
-INSERT INTO pesanan_takeaway_detail (id, pesanan_takeaway_id, menu_id, jumlah, subtotal) VALUES
-(1, 1, 2, 2, 28000),
-(2, 2, 3, 3, 42000),
-(3, 3, 4, 2, 26000),
-(4, 4, 7, 2, 30000),
-(5, 5, 1, 3, 18000);
+INSERT INTO pesanan_takeaway_detail (id, pesanan_takeaway_id, menu_id, nama_menu, harga_satuan, jumlah, subtotal) VALUES
+(1, 1, 2, 'Kopi Susu Gula Aren',   14000, 2, 28000),
+(2, 2, 3, 'Indomie Goreng Telur',  14000, 3, 42000),
+(3, 3, 4, 'Indomie Kuah Soto',     13000, 2, 26000),
+(4, 4, 7, 'Pisang Bakar Keju',     15000, 2, 30000),
+(5, 5, 1, 'Kopi Hitam Tubruk',     6000,  3, 18000);
 
 -- ----------------------------------------------------------------------------
 -- 6. DATA RIWAYAT PEMBAYARAN (6 pembayaran LUNAS dari Dine-In & Takeaway)

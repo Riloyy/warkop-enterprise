@@ -1,10 +1,12 @@
 package com.warkop.frontend.model;
 
+import java.math.BigDecimal;
+
 public class Menu {
     private Long id;
     private String nama;
     private String kategori;
-    private Double harga;
+    private BigDecimal harga;
     private Integer stok;
 
     public Long getId() {
@@ -31,11 +33,11 @@ public class Menu {
         this.kategori = kategori;
     }
 
-    public Double getHarga() {
+    public BigDecimal getHarga() {
         return harga;
     }
 
-    public void setHarga(Double harga) {
+    public void setHarga(BigDecimal harga) {
         this.harga = harga;
     }
 

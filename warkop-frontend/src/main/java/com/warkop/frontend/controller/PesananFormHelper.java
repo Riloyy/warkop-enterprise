@@ -70,17 +70,20 @@ final class PesananFormHelper {
         baru.setAlamat("-");
         baru.setTanggalDaftar(LocalDate.now());
         baru.setTipePelanggan(Pelanggan.TIPE_NON_MEMBER);
-        pelangganProcess.savePelanggan(baru);
-        Long createdId = findPelangganIdByNama(pelangganProcess, trimmed);
-        if (createdId == null) {
-            throw new ServiceException("Gagal membuat pelanggan baru: " + trimmed);
+        Pelanggan created = pelangganProcess.createPelanggan(baru);
+        if (created != null && created.getId() != null) {
+            return created.getId();
         }
-        return createdId;
+        throw new ServiceException("Gagal membuat pelanggan baru: " + trimmed);
     }
 
     private static Long findPelangganIdByNama(PelangganProcess pelangganProcess, String nama) throws Exception {
         Long nonMemberMatch = null;
-        for (Pelanggan p : pelangganProcess.getAllPelanggan()) {
+        List<Pelanggan> matches = pelangganProcess.findByNama(nama);
+        if (matches == null) {
+            return null;
+        }
+        for (Pelanggan p : matches) {
             if (p.getNama() != null && p.getNama().trim().equalsIgnoreCase(nama)) {
                 if (p.isMember()) {
                     return p.getId();

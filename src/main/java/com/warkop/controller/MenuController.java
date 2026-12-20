@@ -1,15 +1,18 @@
 package com.warkop.controller;
 
+import com.warkop.dto.MenuRequest;
+import com.warkop.dto.MenuResponse;
+import com.warkop.dto.PageResponse;
 import com.warkop.entity.Menu;
 import com.warkop.model.ApiResponse;
-import com.warkop.model.Status;
 import com.warkop.service.MenuService;
 import com.warkop.service.ServiceException;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
+import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpEntity;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,125 +21,68 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
+import java.net.URI;
 
 @RestController
-@RequestMapping("/menu")
+@RequestMapping("/api/v1/menus")
 public class MenuController {
-    private final static Logger log = LoggerFactory.getLogger(MenuController.class);
 
-    @Autowired
-    private MenuService menuService;
+    private final MenuService menuService;
 
-    @GetMapping("/getAll")
-    public HttpEntity getAllMenu() {
-        Status status = new Status();
-        HttpStatus httpStatus = null;
-        ApiResponse<List<Menu>> response = new ApiResponse<>();
-        try {
-            response.setData(menuService.getAllMenu());
-            httpStatus = HttpStatus.OK;
-            status.setResponseMessage("Success");
-            status.setResponseCode(HttpStatus.OK.value());
-        } catch (Exception e) {
-            status.setResponseCode(HttpStatus.INTERNAL_SERVER_ERROR.value());
-            status.setResponseMessage("We are having server's problem. Sorry for this inconvenience");
-            httpStatus = HttpStatus.INTERNAL_SERVER_ERROR;
-            e.printStackTrace();
-        }
-        response.setStatus(status);
-        return new ResponseEntity<>(response, httpStatus);
+    public MenuController(MenuService menuService) {
+        this.menuService = menuService;
     }
 
-    @GetMapping("/getById/{id}")
-    public HttpEntity getMenuById(@PathVariable Long id) {
-        Status status = new Status();
-        HttpStatus httpStatus = null;
-        ApiResponse<Menu> response = new ApiResponse<>();
-        try {
-            response.setData(menuService.getMenuById(id));
-            httpStatus = HttpStatus.OK;
-            status.setResponseMessage("Success");
-            status.setResponseCode(HttpStatus.OK.value());
-        } catch (ServiceException se) {
-            status.setResponseCode(HttpStatus.BAD_REQUEST.value());
-            status.setResponseMessage(se.getMessage());
-            httpStatus = HttpStatus.BAD_REQUEST;
-        } catch (Exception e) {
-            status.setResponseCode(HttpStatus.INTERNAL_SERVER_ERROR.value());
-            status.setResponseMessage("We are having server's problem. Sorry for this inconvenience");
-            httpStatus = HttpStatus.INTERNAL_SERVER_ERROR;
-            e.printStackTrace();
-        }
-        response.setStatus(status);
-        return new ResponseEntity<>(response, httpStatus);
+    @GetMapping
+    public ResponseEntity<ApiResponse<PageResponse<MenuResponse>>> getMenus(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "50") int size) {
+        Pageable pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 500),
+                Sort.by(Sort.Direction.ASC, "id"));
+        Page<MenuResponse> result = menuService.getMenuPage(pageable).map(MenuResponse::from);
+        return ResponseEntity.ok(ApiResponse.ok(PageResponse.from(result)));
     }
 
-    @PostMapping(value = "/add")
-    public HttpEntity addMenu(@RequestBody Menu menu) {
-        Status status = new Status();
-        HttpStatus httpStatus = null;
-        try {
-            menuService.saveMenu(menu);
-            httpStatus = HttpStatus.OK;
-            status.setResponseMessage("Success");
-            status.setResponseCode(HttpStatus.OK.value());
-        } catch (ServiceException se) {
-            status.setResponseCode(HttpStatus.BAD_REQUEST.value());
-            status.setResponseMessage(se.getMessage());
-            httpStatus = HttpStatus.BAD_REQUEST;
-        } catch (Exception e) {
-            status.setResponseCode(HttpStatus.INTERNAL_SERVER_ERROR.value());
-            status.setResponseMessage("We are having server's problem. Sorry for this inconvenience");
-            httpStatus = HttpStatus.INTERNAL_SERVER_ERROR;
-            e.printStackTrace();
-        }
-        return new ResponseEntity<>(status, httpStatus);
+    @GetMapping("/{id}")
+    public ResponseEntity<ApiResponse<MenuResponse>> getMenuById(@PathVariable Long id) throws ServiceException {
+        Menu menu = menuService.getMenuById(id);
+        return ResponseEntity.ok(ApiResponse.ok(MenuResponse.from(menu)));
     }
 
-    @PutMapping(value = "/update/{id}")
-    public HttpEntity updateMenu(@PathVariable Long id, @RequestBody Menu menu) {
-        Status status = new Status();
-        HttpStatus httpStatus = null;
-        try {
-            menuService.updateMenu(id, menu);
-            httpStatus = HttpStatus.OK;
-            status.setResponseMessage("Success");
-            status.setResponseCode(HttpStatus.OK.value());
-        } catch (ServiceException se) {
-            status.setResponseCode(HttpStatus.BAD_REQUEST.value());
-            status.setResponseMessage(se.getMessage());
-            httpStatus = HttpStatus.BAD_REQUEST;
-        } catch (Exception e) {
-            status.setResponseCode(HttpStatus.INTERNAL_SERVER_ERROR.value());
-            status.setResponseMessage("We are having server's problem. Sorry for this inconvenience");
-            httpStatus = HttpStatus.INTERNAL_SERVER_ERROR;
-            e.printStackTrace();
-        }
-        return new ResponseEntity<>(status, httpStatus);
+    @PostMapping
+    public ResponseEntity<ApiResponse<MenuResponse>> createMenu(@Valid @RequestBody MenuRequest request) throws ServiceException {
+        Menu entity = toEntity(request);
+        Menu saved = menuService.saveMenu(entity);
+        MenuResponse response = MenuResponse.from(saved);
+        URI location = saved != null && saved.getId() != null
+                ? URI.create("/api/v1/menus/" + saved.getId())
+                : URI.create("/api/v1/menus");
+        return ResponseEntity.created(location).body(ApiResponse.created(response));
     }
 
-    @DeleteMapping(value = "/deleteById/{id}")
-    public HttpEntity deleteMenuById(@PathVariable Long id) {
-        Status status = new Status();
-        HttpStatus httpStatus = null;
-        try {
-            menuService.deleteMenuById(id);
-            httpStatus = HttpStatus.OK;
-            status.setResponseMessage("Success");
-            status.setResponseCode(HttpStatus.OK.value());
-        } catch (ServiceException se) {
-            status.setResponseCode(HttpStatus.BAD_REQUEST.value());
-            status.setResponseMessage(se.getMessage());
-            httpStatus = HttpStatus.BAD_REQUEST;
-        } catch (Exception e) {
-            status.setResponseCode(HttpStatus.INTERNAL_SERVER_ERROR.value());
-            status.setResponseMessage("We are having server's problem. Sorry for this inconvenience");
-            httpStatus = HttpStatus.INTERNAL_SERVER_ERROR;
-            e.printStackTrace();
-        }
-        return new ResponseEntity<>(status, httpStatus);
+    @PutMapping("/{id}")
+    public ResponseEntity<ApiResponse<MenuResponse>> updateMenu(
+            @PathVariable Long id,
+            @Valid @RequestBody MenuRequest request) throws ServiceException {
+        Menu updated = menuService.updateMenu(id, toEntity(request));
+        return ResponseEntity.ok(ApiResponse.ok("Menu berhasil diperbarui", MenuResponse.from(updated)));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<ApiResponse<Void>> deleteMenuById(@PathVariable Long id) throws ServiceException {
+        menuService.deleteMenuById(id);
+        return ResponseEntity.ok(ApiResponse.message(HttpStatus.OK, "Menu berhasil dihapus"));
+    }
+
+    private Menu toEntity(MenuRequest request) {
+        Menu menu = new Menu();
+        menu.setNama(request.nama().trim());
+        menu.setKategori(request.kategori());
+        menu.setHarga(request.harga());
+        menu.setStok(request.stok());
+        return menu;
     }
 }

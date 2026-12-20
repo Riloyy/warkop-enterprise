@@ -2,47 +2,66 @@ package com.warkop.service;
 
 import com.warkop.entity.Karyawan;
 import com.warkop.repository.KaryawanRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Service
 public class KaryawanService {
-    @Autowired
-    private KaryawanRepository karyawanRepository;
+    private final KaryawanRepository karyawanRepository;
 
+    public KaryawanService(KaryawanRepository karyawanRepository) {
+        this.karyawanRepository = karyawanRepository;
+    }
+
+    @Transactional(readOnly = true)
     public List<Karyawan> getAllKaryawan() {
         return karyawanRepository.findAll();
     }
 
-    public void saveKaryawan(Karyawan karyawan) throws ServiceException {
-        validate(karyawan);
-        karyawanRepository.save(karyawan);
+    @Transactional(readOnly = true)
+    public Page<Karyawan> getKaryawanPage(Pageable pageable) {
+        return karyawanRepository.findAll(pageable);
     }
 
+    @Transactional(rollbackFor = ServiceException.class)
+    public Karyawan saveKaryawan(Karyawan karyawan) throws ServiceException {
+        validate(karyawan);
+        return karyawanRepository.save(karyawan);
+    }
+
+    @Transactional(readOnly = true)
     public Karyawan getKaryawanById(Long id) throws ServiceException {
         return karyawanRepository.findById(id)
-                .orElseThrow(() -> new ServiceException("Karyawan dengan id " + id + " tidak ditemukan"));
+                .orElseThrow(() -> new ResourceNotFoundException("Karyawan dengan id " + id + " tidak ditemukan"));
     }
 
-    public void updateKaryawan(Long id, Karyawan karyawan) throws ServiceException {
+    @Transactional(rollbackFor = ServiceException.class)
+    public Karyawan updateKaryawan(Long id, Karyawan karyawan) throws ServiceException {
         validate(karyawan);
         Karyawan existing = getKaryawanById(id);
-        karyawan.setId(existing.getId());
-        karyawanRepository.save(karyawan);
+        existing.setNama(karyawan.getNama().trim());
+        existing.setJabatan(karyawan.getJabatan());
+        existing.setNoHp(karyawan.getNoHp().trim());
+        existing.setGaji(karyawan.getGaji());
+        return karyawanRepository.save(existing);
     }
 
+    @Transactional(rollbackFor = ServiceException.class)
     public void deleteKaryawanById(Long id) throws ServiceException {
         if (!karyawanRepository.existsById(id)) {
-            throw new ServiceException("Karyawan dengan id " + id + " tidak ditemukan");
+            throw new ResourceNotFoundException("Karyawan dengan id " + id + " tidak ditemukan");
         }
         try {
             karyawanRepository.deleteById(id);
             karyawanRepository.flush();
         } catch (DataIntegrityViolationException e) {
-            throw new ServiceException("Karyawan tidak dapat dihapus karena masih digunakan pada transaksi pesanan");
+            throw new BusinessConflictException("Karyawan tidak dapat dihapus karena masih digunakan pada transaksi pesanan");
         }
     }
 
@@ -53,7 +72,7 @@ public class KaryawanService {
         if (karyawan.getNoHp() == null || karyawan.getNoHp().trim().isEmpty()) {
             throw new ServiceException("No HP karyawan tidak boleh kosong");
         }
-        if (karyawan.getGaji() == null || karyawan.getGaji() <= 0) {
+        if (karyawan.getGaji() == null || karyawan.getGaji().compareTo(BigDecimal.ZERO) <= 0) {
             throw new ServiceException("Gaji karyawan harus lebih dari 0");
         }
     }

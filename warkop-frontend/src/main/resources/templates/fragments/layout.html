@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<html lang="id" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:fragment="head(pageTitle)">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,7 +7,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=IBM+Plex+Mono:wght@500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+        rel="stylesheet"
+        integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+        crossorigin="anonymous" />
   <link th:href="@{/css/warkop.css}" rel="stylesheet" />
 </head>
 <body>
@@ -26,11 +29,18 @@
         <li class="warkop-nav-sep" aria-hidden="true"></li>
         <li><a th:href="@{/menu/}" class="warkop-nav-link" th:classappend="${activePage == 'menu'} ? ' active'">Menu</a></li>
         <li><a th:href="@{/pelanggan/}" class="warkop-nav-link" th:classappend="${activePage == 'pelanggan'} ? ' active'">Pelanggan</a></li>
-        <li><a th:href="@{/karyawan/}" class="warkop-nav-link" th:classappend="${activePage == 'karyawan'} ? ' active'">Karyawan</a></li>
+        <li sec:authorize="hasRole('ADMIN')"><a th:href="@{/karyawan/}" class="warkop-nav-link" th:classappend="${activePage == 'karyawan'} ? ' active'">Karyawan</a></li>
         <li class="warkop-nav-sep" aria-hidden="true"></li>
-        <li><a th:href="@{/pesanan-dine-in/add}" class="warkop-nav-link" th:classappend="${activePage == 'dine-in'} ? ' active'">Dine-In</a></li>
-        <li><a th:href="@{/pesanan-takeaway/add}" class="warkop-nav-link" th:classappend="${activePage == 'takeaway'} ? ' active'">Takeaway</a></li>
-        <li><a th:href="@{/pembayaran/}" class="warkop-nav-link" th:classappend="${activePage == 'pembayaran'} ? ' active'">Pembayaran</a></li>
+        <li><a th:href="@{/pesanan-dine-in/}" class="warkop-nav-link" th:classappend="${activePage == 'dine-in'} ? ' active'">Dine-In</a></li>
+        <li><a th:href="@{/pesanan-takeaway/}" class="warkop-nav-link" th:classappend="${activePage == 'takeaway'} ? ' active'">Takeaway</a></li>
+        <li sec:authorize="hasAnyRole('ADMIN','KASIR')"><a th:href="@{/pembayaran/}" class="warkop-nav-link" th:classappend="${activePage == 'pembayaran'} ? ' active'">Pembayaran</a></li>
+        <li class="warkop-nav-sep" sec:authorize="isAuthenticated()" aria-hidden="true"></li>
+        <li sec:authorize="isAuthenticated()" class="d-flex align-items-center gap-2">
+          <span class="small text-white-50 mono" sec:authentication="name">user</span>
+          <form th:action="@{/logout}" method="post" class="m-0">
+            <button type="submit" class="btn btn-sm btn-outline-light py-0 px-2">Keluar</button>
+          </form>
+        </li>
       </ul>
     </nav>
 
@@ -51,11 +61,15 @@
     <hr class="border-white border-opacity-25 my-2" />
     <a th:href="@{/menu/}" class="warkop-nav-link" th:classappend="${activePage == 'menu'} ? ' active'">Menu</a>
     <a th:href="@{/pelanggan/}" class="warkop-nav-link" th:classappend="${activePage == 'pelanggan'} ? ' active'">Pelanggan</a>
-    <a th:href="@{/karyawan/}" class="warkop-nav-link" th:classappend="${activePage == 'karyawan'} ? ' active'">Karyawan</a>
+    <a sec:authorize="hasRole('ADMIN')" th:href="@{/karyawan/}" class="warkop-nav-link" th:classappend="${activePage == 'karyawan'} ? ' active'">Karyawan</a>
     <hr class="border-white border-opacity-25 my-2" />
     <a th:href="@{/pesanan-dine-in/}" class="warkop-nav-link" th:classappend="${activePage == 'dine-in'} ? ' active'">Pesanan Dine-In</a>
     <a th:href="@{/pesanan-takeaway/}" class="warkop-nav-link" th:classappend="${activePage == 'takeaway'} ? ' active'">Pesanan Takeaway</a>
-    <a th:href="@{/pembayaran/}" class="warkop-nav-link" th:classappend="${activePage == 'pembayaran'} ? ' active'">Riwayat Pembayaran</a>
+    <a sec:authorize="hasAnyRole('ADMIN','KASIR')" th:href="@{/pembayaran/}" class="warkop-nav-link" th:classappend="${activePage == 'pembayaran'} ? ' active'">Riwayat Pembayaran</a>
+    <hr sec:authorize="isAuthenticated()" class="border-white border-opacity-25 my-2" />
+    <form sec:authorize="isAuthenticated()" th:action="@{/logout}" method="post" class="m-0">
+      <button type="submit" class="btn btn-sm btn-outline-light w-100">Keluar (<span sec:authentication="name">user</span>)</button>
+    </form>
   </div>
 </div>
 
@@ -201,6 +215,7 @@
       </div>
       <div class="modal-footer border-top-0 pt-0 d-flex justify-content-between">
         <form id="qrisPayForm" method="post" action="#" class="m-0">
+          <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
           <input type="hidden" id="qrisOrderIdInput" name="id" />
           <input type="hidden" id="qrisMethodInput" name="metodePembayaran" value="TUNAI" />
           <input type="hidden" id="qrisCashAmountInput" name="uangBayar" value="" />
@@ -325,8 +340,11 @@
 
 <!-- Scripts -->
 <th:block th:fragment="scripts">
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+          integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
+          crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"
+          crossorigin="anonymous"></script>
   <script th:src="@{/js/warkop.js}"></script>
   <script th:src="@{/js/qris.js}"></script>
 </th:block>

@@ -112,7 +112,7 @@ erDiagram
 ### Prasyarat
 - JDK 17 atau 21
 - Apache Maven
-- MySQL (XAMPP / Homebrew MySQL) aktif di `localhost:3306` (`user: root`, `password: 210802` — sesuai `src/main/resources/application.properties`)
+- MySQL (XAMPP / Homebrew MySQL) aktif di `localhost:3306` — konfigurasikan kredensial via environment variables (lihat `.env.example`)
 - (Opsional, Linux/WSL) skrip `start-app.sh` untuk menjalankan backend & frontend sekaligus — sesuaikan variabel `PROJECT_DIR` di dalamnya terlebih dahulu.
 
 ### 1. Jalankan Backend (Port `8090`)
@@ -142,7 +142,7 @@ Alur pemesanan di frontend:
 ### 3. Muat Data Contoh Demo (`seed.sql`)
 Untuk mengisi database dengan data contoh siap presentasi (`8 Menu`, `5 Pelanggan`, `4 Karyawan`, `5 Pesanan Dine-In`, `5 Pesanan Takeaway`):
 ```bash
-mysql -h 127.0.0.1 -u root -p210802 db_warkop < seed.sql
+mysql -h 127.0.0.1 -u "$DB_USERNAME" -p db_warkop < seed.sql
 ```
 
 ### 4. Pengujian API di Postman

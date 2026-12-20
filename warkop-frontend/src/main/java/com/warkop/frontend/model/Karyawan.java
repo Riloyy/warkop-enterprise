@@ -1,11 +1,13 @@
 package com.warkop.frontend.model;
 
+import java.math.BigDecimal;
+
 public class Karyawan {
     private Long id;
     private String nama;
     private String jabatan;
     private String noHp;
-    private Double gaji;
+    private BigDecimal gaji;
 
     public Long getId() {
         return id;
@@ -39,11 +41,11 @@ public class Karyawan {
         this.noHp = noHp;
     }
 
-    public Double getGaji() {
+    public BigDecimal getGaji() {
         return gaji;
     }
 
-    public void setGaji(Double gaji) {
+    public void setGaji(BigDecimal gaji) {
         this.gaji = gaji;
     }
 }

@@ -1,36 +1,46 @@
 package com.warkop.entity;
 
+import com.warkop.entity.enums.TipePelanggan;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.Table;
+import org.hibernate.Hibernate;
 
 import java.time.LocalDate;
+import java.util.Objects;
 
 @Entity
-@Table(name = "pelanggan")
-public class Pelanggan {
+@Table(name = "pelanggan", indexes = {
+        @Index(name = "idx_pelanggan_tipe", columnList = "tipe_pelanggan"),
+        @Index(name = "idx_pelanggan_nama", columnList = "nama")
+})
+public class Pelanggan extends BaseAuditEntity {
     @Id
     @Column(name = "id", nullable = false)
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "nama", nullable = false)
+    @Column(name = "nama", nullable = false, length = 120)
     private String nama;
 
-    @Column(name = "no_hp", nullable = false)
+    @Column(name = "no_hp", nullable = false, length = 30)
     private String noHp;
 
-    @Column(name = "alamat")
+    @Column(name = "alamat", length = 255)
     private String alamat;
 
     @Column(name = "tanggal_daftar")
     private LocalDate tanggalDaftar;
 
-    @Column(name = "tipe_pelanggan")
-    private String tipePelanggan;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "tipe_pelanggan", nullable = false, length = 20)
+    private TipePelanggan tipePelanggan = TipePelanggan.MEMBER;
 
     public Long getId() {
         return id;
@@ -72,11 +82,24 @@ public class Pelanggan {
         this.tanggalDaftar = tanggalDaftar;
     }
 
-    public String getTipePelanggan() {
+    public TipePelanggan getTipePelanggan() {
         return tipePelanggan;
     }
 
-    public void setTipePelanggan(String tipePelanggan) {
+    public void setTipePelanggan(TipePelanggan tipePelanggan) {
         this.tipePelanggan = tipePelanggan;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || Hibernate.getClass(this) != Hibernate.getClass(o)) return false;
+        Pelanggan other = (Pelanggan) o;
+        return id != null && Objects.equals(id, other.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return getClass().hashCode();
     }
 }

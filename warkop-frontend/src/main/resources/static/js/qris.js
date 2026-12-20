@@ -325,12 +325,23 @@
       syncReceiptPay();
     }
 
-    // 4. Dedicated receipt print button
+    // 4. Dedicated receipt print buttons (tanpa inline onclick agar sesuai strict CSP)
     const btnPrint = document.getElementById('btnPrintStruk');
     if (btnPrint) {
       btnPrint.addEventListener('click', () => {
         window.print();
       });
+    }
+    document.querySelectorAll('[data-print-trigger="true"]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        window.print();
+      });
+    });
+
+    // 5. Auto-open QRIS modal bila query openQrisId diset (tanpa inline <script>)
+    const autoTrigger = document.getElementById('qrisOpenTrigger');
+    if (autoTrigger) {
+      autoTrigger.click();
     }
   });
 })();

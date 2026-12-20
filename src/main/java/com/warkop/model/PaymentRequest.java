@@ -1,13 +1,21 @@
 package com.warkop.model;
 
+import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
+
+import java.math.BigDecimal;
+
 public class PaymentRequest {
+    @Size(max = 20, message = "Metode pembayaran maksimal 20 karakter")
     private String metodePembayaran;
-    private Double uangBayar;
+
+    @PositiveOrZero(message = "Uang bayar tidak boleh negatif")
+    private BigDecimal uangBayar;
 
     public PaymentRequest() {
     }
 
-    public PaymentRequest(String metodePembayaran, Double uangBayar) {
+    public PaymentRequest(String metodePembayaran, BigDecimal uangBayar) {
         this.metodePembayaran = metodePembayaran;
         this.uangBayar = uangBayar;
     }
@@ -20,11 +28,11 @@ public class PaymentRequest {
         this.metodePembayaran = metodePembayaran;
     }
 
-    public Double getUangBayar() {
+    public BigDecimal getUangBayar() {
         return uangBayar;
     }
 
-    public void setUangBayar(Double uangBayar) {
+    public void setUangBayar(BigDecimal uangBayar) {
         this.uangBayar = uangBayar;
     }
 }

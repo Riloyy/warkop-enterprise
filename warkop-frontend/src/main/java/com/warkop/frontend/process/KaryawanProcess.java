@@ -1,103 +1,118 @@
 package com.warkop.frontend.process;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.warkop.frontend.exception.ServiceException;
 import com.warkop.frontend.model.ApiResponse;
 import com.warkop.frontend.model.Karyawan;
+import com.warkop.frontend.model.PageResponse;
 import com.warkop.frontend.model.Status;
 import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.HttpClientErrorException;
-import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
 
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class KaryawanProcess extends BaseProcess {
 
+    public KaryawanProcess(RestClient restClient, ObjectMapper objectMapper) {
+        super(restClient, objectMapper);
+    }
+
     public List<Karyawan> getAllKaryawan() throws Exception {
-        String url = backendUrl + "/karyawan/getAll";
-        HttpEntity<?> entity = new HttpEntity<>(jsonHeaders());
         try {
-            ResponseEntity<ApiResponse<List<Karyawan>>> response = restTemplate.exchange(
-                    url,
-                    HttpMethod.GET,
-                    entity,
-                    new ParameterizedTypeReference<ApiResponse<List<Karyawan>>>() {
+            ApiResponse<PageResponse<Karyawan>> response = restClient.get()
+                    .uri("/api/v1/karyawan?page=0&size=500")
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<>() {
                     });
-            if (response.getBody() != null && response.getBody().getData() != null) {
-                return response.getBody().getData();
+            if (response != null && response.getData() != null) {
+                return response.getData().getContent();
             }
             return Collections.emptyList();
-        } catch (HttpClientErrorException | HttpServerErrorException he) {
-            throw toServiceException(he);
+        } catch (RestClientResponseException ex) {
+            throw toServiceException(ex);
+        } catch (ResourceAccessException ex) {
+            throw toConnectionException(ex);
         }
     }
 
     public Karyawan getKaryawanById(Long id) throws Exception {
-        String url = backendUrl + "/karyawan/getById/" + id;
-        HttpEntity<?> entity = new HttpEntity<>(jsonHeaders());
         try {
-            ResponseEntity<ApiResponse<Karyawan>> response = restTemplate.exchange(
-                    url,
-                    HttpMethod.GET,
-                    entity,
-                    new ParameterizedTypeReference<ApiResponse<Karyawan>>() {
+            ApiResponse<Karyawan> response = restClient.get()
+                    .uri("/api/v1/karyawan/{id}", id)
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<>() {
                     });
-            if (response.getBody() != null && response.getBody().getData() != null) {
-                return response.getBody().getData();
+            if (response != null && response.getData() != null) {
+                return response.getData();
             }
             throw new ServiceException("Karyawan tidak ditemukan");
-        } catch (HttpClientErrorException | HttpServerErrorException he) {
-            throw toServiceException(he);
+        } catch (RestClientResponseException ex) {
+            throw toServiceException(ex);
+        } catch (ResourceAccessException ex) {
+            throw toConnectionException(ex);
         }
     }
 
     public Status saveKaryawan(Karyawan karyawan) throws Exception {
-        String url = backendUrl + "/karyawan/add";
-        HttpEntity<Karyawan> entity = new HttpEntity<>(karyawan, jsonHeaders());
         try {
-            ResponseEntity<Status> response = restTemplate.exchange(
-                    url,
-                    HttpMethod.POST,
-                    entity,
-                    Status.class);
-            return response.getBody();
-        } catch (HttpClientErrorException | HttpServerErrorException he) {
-            throw toServiceException(he);
+            ApiResponse<Karyawan> response = restClient.post()
+                    .uri("/api/v1/karyawan")
+                    .body(toRequestPayload(karyawan))
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<>() {
+                    });
+            return response != null ? response.getStatus() : null;
+        } catch (RestClientResponseException ex) {
+            throw toServiceException(ex);
+        } catch (ResourceAccessException ex) {
+            throw toConnectionException(ex);
         }
     }
 
     public Status updateKaryawan(Karyawan karyawan) throws Exception {
-        String url = backendUrl + "/karyawan/update/" + karyawan.getId();
-        HttpEntity<Karyawan> entity = new HttpEntity<>(karyawan, jsonHeaders());
         try {
-            ResponseEntity<Status> response = restTemplate.exchange(
-                    url,
-                    HttpMethod.PUT,
-                    entity,
-                    Status.class);
-            return response.getBody();
-        } catch (HttpClientErrorException | HttpServerErrorException he) {
-            throw toServiceException(he);
+            ApiResponse<Karyawan> response = restClient.put()
+                    .uri("/api/v1/karyawan/{id}", karyawan.getId())
+                    .body(toRequestPayload(karyawan))
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<>() {
+                    });
+            return response != null ? response.getStatus() : null;
+        } catch (RestClientResponseException ex) {
+            throw toServiceException(ex);
+        } catch (ResourceAccessException ex) {
+            throw toConnectionException(ex);
         }
     }
 
     public Status deleteKaryawanById(Long id) throws Exception {
-        String url = backendUrl + "/karyawan/deleteById/" + id;
-        HttpEntity<?> entity = new HttpEntity<>(jsonHeaders());
         try {
-            ResponseEntity<Status> response = restTemplate.exchange(
-                    url,
-                    HttpMethod.DELETE,
-                    entity,
-                    Status.class);
-            return response.getBody();
-        } catch (HttpClientErrorException | HttpServerErrorException he) {
-            throw toServiceException(he);
+            ApiResponse<Void> response = restClient.delete()
+                    .uri("/api/v1/karyawan/{id}", id)
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<>() {
+                    });
+            return response != null ? response.getStatus() : null;
+        } catch (RestClientResponseException ex) {
+            throw toServiceException(ex);
+        } catch (ResourceAccessException ex) {
+            throw toConnectionException(ex);
         }
+    }
+
+    private Map<String, Object> toRequestPayload(Karyawan karyawan) {
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("nama", karyawan.getNama());
+        payload.put("jabatan", karyawan.getJabatan());
+        payload.put("noHp", karyawan.getNoHp());
+        payload.put("gaji", karyawan.getGaji());
+        return payload;
     }
 }

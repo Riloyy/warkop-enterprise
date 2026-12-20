@@ -32,7 +32,7 @@
         Bayar Sekarang
       </button>
       <a th:href="@{/pesanan-takeaway/struk(id=${pesanan.id})}" class="btn btn-paper">Cetak Struk</a>
-      <a th:href="@{/pesanan-takeaway/update(id=${pesanan.id})}" class="btn btn-paper">Ubah Pesanan</a>
+      <a th:if="${pesanan.statusPembayaran != 'LUNAS'}" th:href="@{/pesanan-takeaway/update(id=${pesanan.id})}" class="btn btn-paper">Ubah Pesanan</a>
       <a th:href="@{/pesanan-takeaway/}" class="btn btn-paper">Kembali ke daftar</a>
     </div>
   </div>
@@ -80,8 +80,8 @@
             </thead>
             <tbody>
               <tr th:each="d : ${pesanan.details}">
-                <td class="fw-semibold" th:text="${d.menu != null ? d.menu.nama : '-'}">Indomie</td>
-                <td class="text-end num" th:text="${d.menu != null ? 'Rp ' + #numbers.formatDecimal(d.menu.harga, 0, 'POINT', 0, 'COMMA') : '-'}">Rp 0</td>
+                <td class="fw-semibold" th:text="${d.effectiveNamaMenu}">Indomie</td>
+                <td class="text-end num" th:text="'Rp ' + ${#numbers.formatDecimal(d.effectiveHargaSatuan, 0, 'POINT', 0, 'COMMA')}">Rp 0</td>
                 <td class="text-end num" th:text="${d.jumlah}">1</td>
                 <td class="text-end num fw-semibold" th:text="'Rp ' + ${#numbers.formatDecimal(d.subtotal, 0, 'POINT', 0, 'COMMA')}">Rp 0</td>
               </tr>

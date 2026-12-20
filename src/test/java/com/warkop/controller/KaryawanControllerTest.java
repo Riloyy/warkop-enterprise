@@ -1,25 +1,30 @@
 package com.warkop.controller;
 
 import com.warkop.entity.Karyawan;
-import com.warkop.model.ApiResponse;
-import com.warkop.model.Status;
+import com.warkop.exception.GlobalExceptionHandler;
 import com.warkop.service.KaryawanService;
-import com.warkop.service.ServiceException;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import java.math.BigDecimal;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @ExtendWith(MockitoExtension.class)
 class KaryawanControllerTest {
@@ -30,48 +35,52 @@ class KaryawanControllerTest {
     @InjectMocks
     private KaryawanController karyawanController;
 
+    private MockMvc mockMvc;
+
+    @BeforeEach
+    void setUp() {
+        mockMvc = MockMvcBuilders.standaloneSetup(karyawanController)
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .build();
+    }
+
     @Test
-    void getAllShouldReturnOk() throws ServiceException {
+    void getKaryawanShouldReturnPaginatedOk() throws Exception {
         Karyawan karyawan = new Karyawan();
         karyawan.setId(1L);
         karyawan.setNama("Andi");
-        when(karyawanService.getAllKaryawan()).thenReturn(List.of(karyawan));
+        when(karyawanService.getKaryawanPage(any(Pageable.class))).thenReturn(new PageImpl<>(List.of(karyawan)));
 
-        ResponseEntity<?> response = (ResponseEntity<?>) karyawanController.getAllKaryawan();
-
-        assertEquals(HttpStatus.OK, response.getStatusCode());
-        ApiResponse<?> body = (ApiResponse<?>) response.getBody();
-        assertNotNull(body);
-        assertNotNull(body.getData());
-        assertEquals(200, body.getStatus().getResponseCode());
+        mockMvc.perform(get("/api/v1/karyawan"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status.responseCode").value(200))
+                .andExpect(jsonPath("$.data.content[0].nama").value("Andi"));
     }
 
     @Test
-    void addShouldReturnOk() throws ServiceException {
-        Karyawan karyawan = new Karyawan();
-        karyawan.setNama("Andi");
-        karyawan.setNoHp("08123");
-        karyawan.setGaji(3000000.0);
+    void createKaryawanShouldReturnCreated() throws Exception {
+        Karyawan saved = new Karyawan();
+        saved.setId(5L);
+        saved.setNama("Andi");
+        saved.setJabatan("Barista");
+        saved.setNoHp("081234567890");
+        saved.setGaji(new BigDecimal("3000000.00"));
+        when(karyawanService.saveKaryawan(any(Karyawan.class))).thenReturn(saved);
 
-        ResponseEntity<?> response = (ResponseEntity<?>) karyawanController.addKaryawan(karyawan);
-
-        assertEquals(HttpStatus.OK, response.getStatusCode());
-        Status status = (Status) response.getBody();
-        assertEquals(200, status.getResponseCode());
-        assertEquals("Success", status.getResponseMessage());
+        mockMvc.perform(post("/api/v1/karyawan")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nama\":\"Andi\",\"jabatan\":\"Barista\",\"noHp\":\"081234567890\",\"gaji\":3000000}"))
+                .andExpect(status().isCreated())
+                .andExpect(header().string("Location", "/api/v1/karyawan/5"))
+                .andExpect(jsonPath("$.data.id").value(5));
     }
 
     @Test
-    void addShouldReturnBadRequestWhenServiceThrows() throws ServiceException {
-        Karyawan karyawan = new Karyawan();
-        karyawan.setNama("");
-        doThrow(new ServiceException("Nama karyawan tidak boleh kosong")).when(karyawanService).saveKaryawan(any());
-
-        ResponseEntity<?> response = (ResponseEntity<?>) karyawanController.addKaryawan(karyawan);
-
-        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
-        Status status = (Status) response.getBody();
-        assertEquals(400, status.getResponseCode());
-        assertEquals("Nama karyawan tidak boleh kosong", status.getResponseMessage());
+    void createKaryawanShouldReturnBadRequestWhenValidationFails() throws Exception {
+        mockMvc.perform(post("/api/v1/karyawan")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nama\":\"\",\"noHp\":\"\",\"gaji\":0}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Validation Failed"));
     }
 }

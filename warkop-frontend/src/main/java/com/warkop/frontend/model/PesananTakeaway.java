@@ -3,6 +3,7 @@ package com.warkop.frontend.model;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.springframework.format.annotation.DateTimeFormat;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -19,12 +20,12 @@ public class PesananTakeaway {
     private Menu menu = new Menu();
     private String metodeAmbil;
     private Integer jumlah;
-    private Double totalHarga;
+    private BigDecimal totalHarga;
     private String catatan;
     private String statusPembayaran = "BELUM_LUNAS";
     private String metodePembayaran;
-    private Double uangBayar;
-    private Double kembalian;
+    private BigDecimal uangBayar;
+    private BigDecimal kembalian;
     private List<PesananTakeawayDetail> details = new ArrayList<>();
 
     public Long getId() {
@@ -91,11 +92,11 @@ public class PesananTakeaway {
         this.jumlah = jumlah;
     }
 
-    public Double getTotalHarga() {
+    public BigDecimal getTotalHarga() {
         return totalHarga;
     }
 
-    public void setTotalHarga(Double totalHarga) {
+    public void setTotalHarga(BigDecimal totalHarga) {
         this.totalHarga = totalHarga;
     }
 
@@ -123,19 +124,19 @@ public class PesananTakeaway {
         this.metodePembayaran = metodePembayaran;
     }
 
-    public Double getUangBayar() {
+    public BigDecimal getUangBayar() {
         return uangBayar;
     }
 
-    public void setUangBayar(Double uangBayar) {
+    public void setUangBayar(BigDecimal uangBayar) {
         this.uangBayar = uangBayar;
     }
 
-    public Double getKembalian() {
+    public BigDecimal getKembalian() {
         return kembalian;
     }
 
-    public void setKembalian(Double kembalian) {
+    public void setKembalian(BigDecimal kembalian) {
         this.kembalian = kembalian;
     }
 
@@ -165,9 +166,10 @@ public class PesananTakeaway {
         List<String> items = new ArrayList<>();
         if (details != null && !details.isEmpty()) {
             for (PesananTakeawayDetail d : details) {
-                if (d.getMenu() != null && d.getMenu().getNama() != null) {
+                String nama = d.getEffectiveNamaMenu();
+                if (nama != null && !"-".equals(nama)) {
                     int qty = d.getJumlah() != null ? d.getJumlah() : 1;
-                    items.add(d.getMenu().getNama() + " × " + qty);
+                    items.add(nama + " × " + qty);
                 }
             }
         }

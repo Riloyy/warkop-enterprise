@@ -1,59 +1,75 @@
 package com.warkop.entity;
 
+import com.warkop.entity.enums.JenisPesanan;
+import com.warkop.entity.enums.MetodePembayaran;
+import com.warkop.entity.enums.StatusTransaksiPembayaran;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.Table;
+import org.hibernate.Hibernate;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 @Entity
-@Table(name = "pembayaran")
-public class Pembayaran {
+@Table(name = "pembayaran", indexes = {
+        @Index(name = "idx_pembayaran_metode", columnList = "metode_pembayaran"),
+        @Index(name = "idx_pembayaran_pesanan", columnList = "jenis_pesanan, pesanan_id"),
+        @Index(name = "idx_pembayaran_waktu", columnList = "waktu_bayar")
+})
+public class Pembayaran extends BaseAuditEntity {
     @Id
     @Column(name = "id", nullable = false)
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "kode_pembayaran", nullable = false, unique = true)
+    @Column(name = "kode_pembayaran", nullable = false, unique = true, length = 40)
     private String kodePembayaran;
 
-    @Column(name = "jenis_pesanan", nullable = false)
-    private String jenisPesanan;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "jenis_pesanan", nullable = false, length = 20)
+    private JenisPesanan jenisPesanan;
 
     @Column(name = "pesanan_id")
     private Long pesananId;
 
-    @Column(name = "nomor_pesanan", nullable = false)
+    @Column(name = "nomor_pesanan", nullable = false, length = 40)
     private String nomorPesanan;
 
-    @Column(name = "nama_pelanggan")
+    @Column(name = "nama_pelanggan", length = 120)
     private String namaPelanggan;
 
-    @Column(name = "nama_kasir")
+    @Column(name = "nama_kasir", length = 120)
     private String namaKasir;
 
-    @Column(name = "metode_pembayaran", nullable = false)
-    private String metodePembayaran;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "metode_pembayaran", nullable = false, length = 20)
+    private MetodePembayaran metodePembayaran;
 
-    @Column(name = "total_tagihan", nullable = false)
-    private Double totalTagihan;
+    @Column(name = "total_tagihan", nullable = false, precision = 15, scale = 2)
+    private BigDecimal totalTagihan;
 
-    @Column(name = "uang_bayar", nullable = false)
-    private Double uangBayar;
+    @Column(name = "uang_bayar", nullable = false, precision = 15, scale = 2)
+    private BigDecimal uangBayar;
 
-    @Column(name = "kembalian", nullable = false)
-    private Double kembalian = 0.0;
+    @Column(name = "kembalian", nullable = false, precision = 15, scale = 2)
+    private BigDecimal kembalian = BigDecimal.ZERO;
 
-    @Column(name = "status", nullable = false)
-    private String status = "BERHASIL";
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false, length = 20)
+    private StatusTransaksiPembayaran status = StatusTransaksiPembayaran.BERHASIL;
 
     @Column(name = "waktu_bayar", nullable = false)
     private LocalDateTime waktuBayar;
 
-    @Column(name = "keterangan")
+    @Column(name = "keterangan", length = 255)
     private String keterangan;
 
     public Long getId() {
@@ -72,11 +88,11 @@ public class Pembayaran {
         this.kodePembayaran = kodePembayaran;
     }
 
-    public String getJenisPesanan() {
+    public JenisPesanan getJenisPesanan() {
         return jenisPesanan;
     }
 
-    public void setJenisPesanan(String jenisPesanan) {
+    public void setJenisPesanan(JenisPesanan jenisPesanan) {
         this.jenisPesanan = jenisPesanan;
     }
 
@@ -112,43 +128,43 @@ public class Pembayaran {
         this.namaKasir = namaKasir;
     }
 
-    public String getMetodePembayaran() {
+    public MetodePembayaran getMetodePembayaran() {
         return metodePembayaran;
     }
 
-    public void setMetodePembayaran(String metodePembayaran) {
+    public void setMetodePembayaran(MetodePembayaran metodePembayaran) {
         this.metodePembayaran = metodePembayaran;
     }
 
-    public Double getTotalTagihan() {
+    public BigDecimal getTotalTagihan() {
         return totalTagihan;
     }
 
-    public void setTotalTagihan(Double totalTagihan) {
+    public void setTotalTagihan(BigDecimal totalTagihan) {
         this.totalTagihan = totalTagihan;
     }
 
-    public Double getUangBayar() {
+    public BigDecimal getUangBayar() {
         return uangBayar;
     }
 
-    public void setUangBayar(Double uangBayar) {
+    public void setUangBayar(BigDecimal uangBayar) {
         this.uangBayar = uangBayar;
     }
 
-    public Double getKembalian() {
+    public BigDecimal getKembalian() {
         return kembalian;
     }
 
-    public void setKembalian(Double kembalian) {
+    public void setKembalian(BigDecimal kembalian) {
         this.kembalian = kembalian;
     }
 
-    public String getStatus() {
+    public StatusTransaksiPembayaran getStatus() {
         return status;
     }
 
-    public void setStatus(String status) {
+    public void setStatus(StatusTransaksiPembayaran status) {
         this.status = status;
     }
 
@@ -166,5 +182,18 @@ public class Pembayaran {
 
     public void setKeterangan(String keterangan) {
         this.keterangan = keterangan;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || Hibernate.getClass(this) != Hibernate.getClass(o)) return false;
+        Pembayaran other = (Pembayaran) o;
+        return id != null && Objects.equals(id, other.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return getClass().hashCode();
     }
 }

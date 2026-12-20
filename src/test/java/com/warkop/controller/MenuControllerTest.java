@@ -1,25 +1,31 @@
 package com.warkop.controller;
 
 import com.warkop.entity.Menu;
-import com.warkop.model.ApiResponse;
-import com.warkop.model.Status;
+import com.warkop.exception.GlobalExceptionHandler;
 import com.warkop.service.MenuService;
-import com.warkop.service.ServiceException;
+import com.warkop.service.ResourceNotFoundException;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import java.math.BigDecimal;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @ExtendWith(MockitoExtension.class)
 class MenuControllerTest {
@@ -30,48 +36,65 @@ class MenuControllerTest {
     @InjectMocks
     private MenuController menuController;
 
+    private MockMvc mockMvc;
+
+    @BeforeEach
+    void setUp() {
+        mockMvc = MockMvcBuilders.standaloneSetup(menuController)
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .build();
+    }
+
     @Test
-    void getAllShouldReturnOk() throws ServiceException {
+    void getMenusShouldReturnPaginatedOk() throws Exception {
         Menu menu = new Menu();
         menu.setId(1L);
         menu.setNama("Kopi Hitam");
-        when(menuService.getAllMenu()).thenReturn(List.of(menu));
+        menu.setHarga(new BigDecimal("6000.00"));
+        menu.setStok(50);
+        when(menuService.getMenuPage(any(Pageable.class))).thenReturn(new PageImpl<>(List.of(menu)));
 
-        ResponseEntity<?> response = (ResponseEntity<?>) menuController.getAllMenu();
-
-        assertEquals(HttpStatus.OK, response.getStatusCode());
-        ApiResponse<?> body = (ApiResponse<?>) response.getBody();
-        assertNotNull(body);
-        assertNotNull(body.getData());
-        assertEquals(200, body.getStatus().getResponseCode());
+        mockMvc.perform(get("/api/v1/menus"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status.responseCode").value(200))
+                .andExpect(jsonPath("$.data.content[0].nama").value("Kopi Hitam"));
     }
 
     @Test
-    void addShouldReturnOk() throws ServiceException {
-        Menu menu = new Menu();
-        menu.setNama("Kopi Hitam");
-        menu.setHarga(5000.0);
-        menu.setStok(10);
+    void createMenuShouldReturnCreatedWithLocation() throws Exception {
+        Menu saved = new Menu();
+        saved.setId(10L);
+        saved.setNama("Kopi Hitam");
+        saved.setKategori("Kopi");
+        saved.setHarga(new BigDecimal("6000.00"));
+        saved.setStok(50);
+        when(menuService.saveMenu(any(Menu.class))).thenReturn(saved);
 
-        ResponseEntity<?> response = (ResponseEntity<?>) menuController.addMenu(menu);
-
-        assertEquals(HttpStatus.OK, response.getStatusCode());
-        Status status = (Status) response.getBody();
-        assertEquals(200, status.getResponseCode());
-        assertEquals("Success", status.getResponseMessage());
+        mockMvc.perform(post("/api/v1/menus")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nama\":\"Kopi Hitam\",\"kategori\":\"Kopi\",\"harga\":6000,\"stok\":50}"))
+                .andExpect(status().isCreated())
+                .andExpect(header().string("Location", "/api/v1/menus/10"))
+                .andExpect(jsonPath("$.status.responseCode").value(201))
+                .andExpect(jsonPath("$.data.id").value(10));
     }
 
     @Test
-    void addShouldReturnBadRequestWhenServiceThrows() throws ServiceException {
-        Menu menu = new Menu();
-        menu.setNama("");
-        doThrow(new ServiceException("Nama menu tidak boleh kosong")).when(menuService).saveMenu(any());
+    void createMenuShouldReturnBadRequestOnBeanValidationFailure() throws Exception {
+        mockMvc.perform(post("/api/v1/menus")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nama\":\"\",\"harga\":-100,\"stok\":-1}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Validation Failed"))
+                .andExpect(jsonPath("$.errors.nama").exists());
+    }
 
-        ResponseEntity<?> response = (ResponseEntity<?>) menuController.addMenu(menu);
+    @Test
+    void getByIdShouldReturnNotFoundWhenMissing() throws Exception {
+        when(menuService.getMenuById(99L)).thenThrow(new ResourceNotFoundException("Menu dengan id 99 tidak ditemukan"));
 
-        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
-        Status status = (Status) response.getBody();
-        assertEquals(400, status.getResponseCode());
-        assertEquals("Nama menu tidak boleh kosong", status.getResponseMessage());
+        mockMvc.perform(get("/api/v1/menus/99"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Menu dengan id 99 tidak ditemukan"));
     }
 }
