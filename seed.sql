@@ -34,7 +34,7 @@ INSERT INTO menu (id, nama, kategori, harga, stok) VALUES
 (8, 'Susu Jahe Hangat',       'Non-Kopi',      10000, 25);
 
 -- ----------------------------------------------------------------------------
--- 2. DATA MASTER: PELANGGAN (5 Member + 1 contoh Non-Member)
+-- 2. DATA MASTER: PELANGGAN (5 Member)
 -- Catatan: ID 5 sengaja belum dipakai transaksi agar bisa dipakai demo hapus.
 -- ----------------------------------------------------------------------------
 INSERT INTO pelanggan (id, nama, no_hp, alamat, tanggal_daftar, tipe_pelanggan) VALUES

@@ -1,9 +1,9 @@
 # Panduan Presentasi, Demo & Tanya Jawab UAS — Warkop Nusantara (PG191)
 
 **Anggota Kelompok:**
-- **2311510420 — Agus** (Backend Data Master, Database MySQL & Postman Master)
-- **2311510461 — Rilo** (Backend Transaksi, Validasi Relasi, Postman Transaksi & Unit Test)
-- **2311510669 — Wildan** (Frontend Thymeleaf, Integrasi `RestTemplate`, Struk 80mm & QRIS)
+- **2311510420 — Agus** (Backend Data Master, Database MySQL, `seed.sql` & Postman Master)
+- **2311510461 — Rilo** (Backend Transaksi Header–Detail, Modul Pembayaran, Postman Transaksi & 10 Unit Test Class)
+- **2311510669 — Wildan** (Frontend Thymeleaf, Integrasi `RestTemplate`, Multi-Menu Cart, Pembayaran Multi-Metode, Struk 80mm, QRIS EMVCo & `/arc`)
 
 ---
 
@@ -14,20 +14,20 @@
    ```bash
    mysql -h 127.0.0.1 -u root -p210802 db_warkop < seed.sql
    ```
-   Hasil: `8 Menu`, `5 Pelanggan`, `4 Karyawan`, `5 Pesanan Dine-In`, `5 Pesanan Takeaway` (Total Omzet awal: **Rp 266.000**).
-3. **Jalankan Backend (Port `8090`)** di Terminal 1:
+   Hasil: `8 Menu`, `5 Pelanggan Member`, `4 Karyawan`, `5 Pesanan Dine-In (+ detail)`, `5 Pesanan Takeaway (+ detail)`, dan `6 Riwayat Pembayaran` (Total Omzet awal: **Rp 266.000**).
+3. **Jalankan Backend (`warkop-backend`, Port `8090`)** di Terminal 1:
    ```bash
    mvn spring-boot:run
    ```
-4. **Jalankan Frontend (Port `8080`)** di Terminal 2:
+4. **Jalankan Frontend (`warkop-frontend`, Port `8080`)** di Terminal 2:
    ```bash
    cd warkop-frontend
    mvn spring-boot:run
    ```
 5. **Siapkan 4 jendela di layar**:
    - Slide presentasi: `Presentasi_UAS_Warkop_Nusantara.pptx`
-   - Browser Tab 1: `http://localhost:8080` (aplikasi utama) & Tab 2: `http://localhost:8080/arc/` (visualisasi interaktif Sequence & 3D Isometric saat menjelaskan kode!)
-   - Postman: import `warkop.postman_collection.json` (`baseUrl = http://localhost:8090`)
+   - Browser Tab 1: `http://localhost:8080` (aplikasi utama) & Tab 2: `http://localhost:8080/arc/` (visualisasi interaktif Sequence & 3D Isometric — 9 skenario!)
+   - Postman: import `warkop.postman_collection.json` (`baseUrl = http://localhost:8090`, 40 request)
    - IDE / Editor: buka 6 file alur kode end-to-end (daftar di Bagian 4).
 
 ---
@@ -36,76 +36,76 @@
 
 | Bagian | Slide | Pembicara | Fokus yang Dijelaskan |
 | :--- | :---: | :--- | :--- |
-| Pembukaan, Gambaran Sistem & Pembagian Tugas | 1–3 | **Agus** | Tujuan Warkop Nusantara, pengguna sistem, arsitektur 2 aplikasi Spring Boot (`8080` ↔ `8090`), peran masing-masing anggota |
-| Rancangan Data (ERD) & Backend Master | 4–5 | **Agus** | 3 Master (`menu`, `pelanggan`, `karyawan`) + 2 Transaksi (`pesanan_dine_in`, `pesanan_takeaway`), relasi `@ManyToOne` |
-| Backend Transaksi, Validasi & Pengujian Postman | 5, 9 | **Rilo** | Validasi FK, nomor pesanan otomatis (`DI-...`/`TA-...`), hitung `totalHarga` di server, `GlobalExceptionHandler`, Postman sukses & error 400 |
-| Frontend Thymeleaf, Demo Live & Penjelasan Kode | 6–8, 10 | **Wildan** (+ kolaborasi demo) | Demo CRUD Master → Transaksi → Struk/QRIS, lalu telusuri 1 alur lengkap kode end-to-end |
+| Pembukaan, Gambaran Sistem & Pembagian Tugas | 1–3 | **Agus** | Tujuan Warkop Nusantara, pengguna sistem, arsitektur 2 service Spring Boot (`warkop-frontend:8080` ↔ `warkop-backend:8090`), peran masing-masing anggota |
+| Rancangan Data (ERD) & Backend Master | 4–5 | **Agus** | 8 tabel `db_warkop` (3 Master, 2 Transaksi, 2 Detail, 1 Pembayaran), relasi `@ManyToOne`/`@OneToMany`, proteksi hapus FK (`DataIntegrityViolationException`) |
+| Backend Transaksi, Pembayaran & Pengujian | 5, 9 | **Rilo** | 30 endpoint RESTful, validasi FK & stok multi-menu, nomor otomatis (`DI-`/`TA-`/`PAY-`), `GlobalExceptionHandler`, 40 request Postman & 10 Test Class (45 kasus uji) |
+| Frontend Thymeleaf, Demo Live & Penjelasan Kode | 6–8, 10 | **Wildan** (+ kolaborasi demo) | Demo Dashboard & Master → Dine-In (Tunai) → Takeaway (Bayar Nanti) & Upgrade Member → QRIS/Struk/Riwayat Pembayaran/Postman, lalu telusuri 1 alur lengkap end-to-end (+ live `/arc`) |
 
 ---
 
-## 3. Skrip Demo Live (Langkah demi Langkah)
+## 3. Skrip Demo Live (Langkah demi Langkah — Selaras Slide 7)
 
 ### Tahap 1 — Dashboard & Data Master
-1. Buka `http://localhost:8080`: tunjukkan kartu ringkasan jumlah data (8 Menu, 5 Pelanggan, 4 Karyawan, 5 Dine-In, 5 Takeaway) dan grafik persentase omzet Dine-In vs Takeaway.
-2. Klik menu **Menu** (`/menu/`):
-   - **Tambah**: klik *Tambah Menu* → isi mis. `Kopi Susu Butterscotch`, kategori `Kopi`, harga `18000`, stok `20` → simpan → tunjukkan **Toast hijau "Success"**.
-   - **Detail & Ubah**: klik *Detail* lalu *Ubah* pada menu yang baru dibuat → ubah harga jadi `19000` → simpan.
-   - **Uji Proteksi Hapus FK**: klik *Hapus* pada **ID 1 (`Kopi Hitam Tubruk`)** → klik konfirmasi di modal → tunjukkan **Toast merah**: *"Menu tidak dapat dihapus karena masih digunakan pada transaksi pesanan"*.
-   - **Hapus Berhasil**: klik *Hapus* pada **ID 8 (`Susu Jahe Hangat`)** (atau menu baru tadi) → modal konfirmasi hapus muncul → klik *Hapus Menu* → berhasil terhapus.
-3. Tunjukkan sekilas halaman **Pelanggan** (`/pelanggan/`) dan **Karyawan** (`/karyawan/`) bahwa CRUD + modal hapus + detail sudah lengkap.
+1. Buka `http://localhost:8080`: tunjukkan kartu ringkasan jumlah data (8 Menu, 5 Pelanggan dengan rincian `5 Member · 0 Non-Member`, 4 Karyawan, 5 Dine-In, 5 Takeaway), grafik proporsi omzet Dine-In vs Takeaway (%), serta 6 transaksi terbaru teratas.
+2. Buka **Pelanggan** (`/pelanggan/`):
+   - Tunjukkan pemisahan 2 tab: **Pelanggan Member** dan **Pelanggan Non-Member (Pemesan Langsung)**.
+   - Klik **Tambah Member** (`/pelanggan/add`) → tambah 1 Member baru → simpan → tunjukkan **Toast hijau**.
+3. Buka **Menu** (`/menu/`):
+   - **Uji Proteksi Hapus FK**: klik *Hapus* pada **ID 1 (`Kopi Hitam Tubruk`)** → konfirmasi di modal `#modalDelete` → tunjukkan **Toast merah**: *"Menu tidak dapat dihapus karena masih digunakan pada transaksi pesanan"*.
+   - **Hapus Berhasil**: klik *Hapus* pada **ID 8 (`Susu Jahe Hangat`)** → konfirmasi di modal → berhasil terhapus (**Toast hijau**).
 
-### Tahap 2 — Transaksi Dine-In
-1. Klik **Dine-In** (`/pesanan-dine-in/`) → klik **Catat Pesanan Dine-In**.
-2. Isi Nomor Meja: `Meja 07`.
-3. Pilih **Pelanggan**, **Karyawan**, dan **Menu** menggunakan input **`datalist`** (ketik ID atau pilih dari dropdown) → tunjukkan pratinjau nama muncul di bawah input dan **Nota Bon Kasir Live** di kanan langsung menghitung **Estimasi Total**.
-4. Isi Jumlah Porsi: `2`, Catatan: `Sedikit gula` → klik **Simpan Pesanan**.
-5. Tunjukkan baris baru di tabel: nomor pesanan otomatis (`DI-ddMMyyyy-XXXX`), nama pelanggan/menu/karyawan tampil dari objek relasi, dan total harga sesuai.
+### Tahap 2 — Transaksi Dine-In (Multi-Menu & Bayar Tunai)
+1. Klik menu **Dine-In** pada navbar (langsung membuka `/pesanan-dine-in/add`), isi **Nomor Meja** (mis. `Meja 07`).
+2. Ketik nama pelanggan baru (mis. `Riko Baru` — otomatis muncul pratinjau *Pelanggan baru (Non-Member)*), pilih **Kasir/Karyawan** dari dropdown, lalu klik beberapa kartu menu di panel samping untuk menambahkan multi-menu ke keranjang (`+` / `−` / `Hapus`).
+3. Klik **Buat Pesanan** → modal pembayaran muncul → pilih metode **Tunai**, masukkan uang diterima (atau pakai tombol cepat `Uang Pas` / `50.000`) & tunjukkan kalkulasi **kembalian otomatis**.
+4. Klik **Bayar Tunai & Simpan** → transaksi tersimpan di baris teratas daftar dengan nomor otomatis `DI-ddMMyyyy-XXXX`, chip multi-menu, status **Lunas · Tunai**, dan tercatat otomatis di **Riwayat Pembayaran** (`/pembayaran/`).
 
-### Tahap 3 — Transaksi Takeaway, Ubah & Hapus
-1. Klik **Takeaway** (`/pesanan-takeaway/`) → klik **Catat Pesanan Takeaway**.
-2. Pilih Metode Ambil: `GoFood`, pilih relasi via `datalist`, isi jumlah `3` → klik **Simpan Pesanan** → nomor `TA-ddMMyyyy-XXXX` terbentuk otomatis.
-3. Klik **Ubah** pada pesanan baru tersebut → ganti jumlah jadi `4` → simpan → tunjukkan `totalHarga` otomatis terhitung ulang oleh backend.
-4. Klik **Hapus** pada pesanan percobaan → konfirmasi lewat modal → terhapus dengan toast notifikasi.
+### Tahap 3 — Transaksi Takeaway (Bayar Nanti), Upgrade Member & Hapus
+1. Klik menu **Takeaway** pada navbar (`/pesanan-takeaway/add`), pilih **Metode Ambil** (`GoFood` / `Ambil Sendiri` / `GrabFood` / `ShopeeFood`).
+2. Pilih pelanggan & kasir, tambahkan multi-menu di panel samping, lalu di modal pembayaran pilih **Bayar Nanti** → klik **Simpan (Belum Lunas)** → nomor `TA-ddMMyyyy-XXXX` tercatat berstatus **Belum Lunas**.
+3. Buka `/pelanggan/` → pindah ke tab **Pelanggan Non-Member (Pemesan Langsung)** → klik **Jadikan Member** pada pelanggan Non-Member hasil Tahap 2 → lengkapi No. HP & alamat → simpan dan tunjukkan pelanggan berpindah ke tab **Pelanggan Member**.
+4. Kembali ke daftar transaksi dan uji **Hapus** salah satu transaksi percobaan menggunakan Modal Konfirmasi Hapus (`#modalDelete`).
 
-### Tahap 4 — Fitur Nilai Tambah (QRIS & Struk) + Postman
-1. Di tabel Dine-In/Takeaway, klik tombol **QRIS** → modal QRIS EMVCo dinamis terbuka sesuai nomor pesanan & nominal → klik *Konfirmasi Lunas*.
-2. Klik **Struk** → halaman struk termal 80mm terbuka (siap cetak / Save as PDF).
-3. Buka **Postman** (`warkop.postman_collection.json`):
-   - Jalankan `GET {{baseUrl}}/pesanan-dine-in/getAll` → tunjukkan JSON `ApiResponse` dengan `status.responseCode = 200` dan objek relasi lengkap.
-   - Jalankan `POST Pesanan Dine-In - add (error, relasi tidak ditemukan)` (`pelanggan.id = 999`) → tunjukkan HTTP **400 Bad Request** dengan pesan `"Pelanggan dengan id 999 tidak ditemukan"`.
+### Tahap 4 — Pelunasan QRIS/Transfer, Struk 80mm, Stok & Postman
+1. Pada pesanan berstatus **Belum Lunas**, klik tombol **Bayar** → pilih metode **QRIS** (tunjukkan kode QR dinamis EMVCo sesuai nominal) atau **Transfer Bank** → klik **Konfirmasi Lunas**.
+2. Klik **Struk** → tunjukkan struk termal **80mm** multi-menu berstatus **LUNAS** (siap cetak / Save as PDF).
+3. Buka menu **Pembayaran** (`/pembayaran/`) → tunjukkan rekap total uang masuk per metode (**Tunai**, **QRIS**, **Transfer Bank**) beserta kode bukti `PAY-ddMMyyyy-XXXX` dan filter per metode.
+4. Cek halaman **Menu** (`/menu/`) → tunjukkan stok berkurang saat pesanan dibuat dan kembali otomatis saat pesanan dihapus.
+5. Buka **Postman** (`warkop.postman_collection.json`, 40 request):
+   - Tunjukkan request CRUD sukses (`200 OK` dengan `ApiResponse` & `Status`), `PUT /pesanan-dine-in/bayar/{id}`.
+   - Tunjukkan skenario error (`400 Bad Request`): relasi tidak ditemukan (`pelanggan.id = 999`), hapus master terpakai FK (`DELETE /menu/deleteById/1`), dan stok tidak mencukupi (`jumlah = 999`).
 
 ---
 
 ## 4. Penjelasan 1 Alur Kode Lengkap (End-to-End: Tambah Pesanan Dine-In)
 
-Buka 6 file ini secara berurutan saat dosen meminta penjelasan kode:
+Buka 6 file berikut secara berurutan (dapat didampingi visualisasi interaktif di `http://localhost:8080/arc/#/flows/pesan-dinein/1`):
 
-1. **View Thymeleaf** — `warkop-frontend/src/main/resources/templates/dinein/add.html`
-   - Form `<form th:action="@{/pesanan-dine-in/add}" method="post" th:object="${pesanan}">`
-   - Pilihan data relasi menggunakan `<input list="datalistPelanggans" th:field="*{pelanggan.id}">` (sama untuk `karyawan.id` dan `menu.id`).
-   - Script `static/js/warkop.js` (`syncOrderSlip()`) hanya menampilkan **estimasi live** di layar kasir.
+1. **View Thymeleaf & JS** — `warkop-frontend/src/main/resources/templates/dinein/add.html` + `static/js/warkop.js`
+   - Form `<form id="pesananForm" th:action="@{/pesanan-dine-in/add}" method="post" th:object="${pesanan}">`.
+   - Kasir mengetik nama pelanggan (autocomplete `<datalist>` menampilkan label `[Member]`/`[Non-Member]`), memilih karyawan, dan mengeklik kartu menu di panel samping yang menyusun input hidden `cartItems` (JSON).
+   - Saat submit, `warkop.js` menahan form (`preventDefault`) dan membuka modal pembayaran (`#modalQrisKonfirmasi`) untuk memilih **Tunai** (kembalian live), **QRIS** (payload EMVCo via `qris.js` + timer 5 menit), **Transfer Bank**, atau **Bayar Nanti**.
 
 2. **Frontend Controller** — `warkop-frontend/src/main/java/com/warkop/frontend/controller/PesananDineInController.java`
-   - `showAddForm()` (`GET /pesanan-dine-in/add`) memuat dropdown data master lewat `loadMasterOptions(model)`.
-   - `addPesananDineIn()` (`POST /pesanan-dine-in/add`) menangkap `@ModelAttribute PesananDineIn`, memanggil `pesananDineInProcess.savePesananDineIn(pesanan)`, lalu mengirim pesan toast lewat `RedirectAttributes` dan redirect ke `/pesanan-dine-in/`.
+   - `showAddForm()` (`GET /pesanan-dine-in/add`) memuat data master lewat `loadMasterOptions(model)`.
+   - `addPesananDineIn()` (`POST /pesanan-dine-in/add`) memanggil `PesananFormHelper.resolveOrCreatePelangganId(...)` (jika nama pelanggan belum ada, otomatis dibuat sebagai `NON_MEMBER`), mem-parse `cartItems` JSON menjadi `List<PesananDineInDetail>`, menetapkan `statusPembayaran` (`LUNAS` atau `BELUM_LUNAS`), `metodePembayaran`, dan `uangBayar`, lalu memanggil `pesananDineInProcess.savePesananDineIn(baru)` dan menyimpan pesan toast di `RedirectAttributes`.
 
 3. **Frontend Process (`RestTemplate`)** — `warkop-frontend/src/main/java/com/warkop/frontend/process/PesananDineInProcess.java`
-   - `savePesananDineIn()` mengirim request HTTP `POST` JSON ke `http://localhost:8090/pesanan-dine-in/add` via `restTemplate.exchange(url, HttpMethod.POST, entity, Status.class)`.
-   - Jika backend mengembalikan HTTP 4xx/5xx, `BaseProcess.toServiceException()` membaca field `responseMessage` dari body JSON agar pesan error tampil rapi di toast frontend.
+   - `savePesananDineIn()` membungkus objek header + `details` menjadi `HttpEntity<PesananDineIn>` JSON dan mengirim request `POST` ke `http://localhost:8090/pesanan-dine-in/add` via `restTemplate.exchange(...)`.
+   - Jika backend mengembalikan HTTP 4xx/5xx, `BaseProcess.toServiceException()` membaca field `responseMessage` dari JSON agar pesan error tampil rapi di toast frontend.
 
 4. **Backend REST Controller** — `src/main/java/com/warkop/controller/PesananDineInController.java`
    - `@PostMapping("/add")` menerima `@RequestBody PesananDineIn`, meneruskan ke `pesananDineInService.savePesananDineIn(pesanan)`.
    - Mengembalikan `ResponseEntity<Status>` dengan kode `200 OK` jika sukses, atau `400 Bad Request` beserta pesan `ServiceException` jika validasi gagal.
 
 5. **Backend Service (Logika Bisnis)** — `src/main/java/com/warkop/service/PesananDineInService.java`
-   - `validateBasicFields()`: memastikan ID pelanggan/karyawan/menu tidak null, `nomorMeja` tidak kosong, dan `jumlah > 0`.
-   - `attachValidatedRelations()`: mencari objek `Pelanggan`, `Karyawan`, dan `Menu` di database via repository masing-masing; jika tidak ada, melempar `ServiceException`.
-   - Generate nomor transaksi unik: `"DI-" + ddMMyyyy + "-" + random(1000..9999)`.
-   - Hitung total harga di server: `pesanan.getMenu().getHarga() * pesanan.getJumlah()`.
+   - Anotasi `@Transactional(rollbackFor = ServiceException.class)` memastikan seluruh operasi (potong stok, simpan header+detail, catat pembayaran) bersifat atomik.
+   - Memvalidasi field wajib & eksistensi FK (`Pelanggan`, `Karyawan`, serta setiap `Menu` di `details`), memeriksa kecukupan stok seluruh item, memotong stok otomatis, mengunci tanggal pesanan ke `LocalDate.now()`, membuat nomor unik `DI-ddMMyyyy-XXXX`, menghitung subtotal & `totalHarga` di server, serta menghitung kembalian Tunai.
+   - Jika status `LUNAS`, otomatis memanggil `PembayaranService.catatPembayaranPesanan(...)` untuk membuat bukti `PAY-ddMMyyyy-XXXX` di tabel `pembayaran`.
 
 6. **JPA Repository & Entity** — `src/main/java/com/warkop/entity/PesananDineIn.java` & `PesananDineInRepository.java`
-   - Entity memetakan `@ManyToOne` + `@JoinColumn(name = "pelanggan_id" / "karyawan_id" / "menu_id", nullable = false)`.
-   - `pesananDineInRepository.save(pesanan)` menyimpan data ke tabel `pesanan_dine_in` di MySQL `db_warkop`.
+   - Entity memetakan `@ManyToOne` (`pelanggan_id`, `karyawan_id`, `menu_id`) dan `@OneToMany(mappedBy = "pesananDineIn", cascade = CascadeType.ALL, orphanRemoval = true)` ke `pesanan_dine_in_detail`.
+   - `pesananDineInRepository.save(pesanan)` menyimpan header beserta seluruh baris detail ke MySQL `db_warkop`, dan `PembayaranRepository.save(...)` menyimpan riwayat pembayaran Lunas.
 
 ---
 
@@ -113,33 +113,36 @@ Buka 6 file ini secara berurutan saat dosen meminta penjelasan kode:
 
 1. **Apa bedanya `@Controller` di frontend dan `@RestController` di backend?**
    - `@Controller` di `warkop-frontend` mengembalikan **nama view HTML Thymeleaf** (mis. `"dinein/showAll"`) untuk dirender ke browser.
-   - `@RestController` di backend adalah gabungan `@Controller + @ResponseBody`, sehingga langsung mengembalikan **data JSON** (`ApiResponse` / `Status`).
+   - `@RestController` di `warkop-backend` adalah gabungan `@Controller + @ResponseBody`, sehingga langsung mengembalikan **data JSON** (`ApiResponse<T>` untuk GET, `Status` untuk POST/PUT/DELETE).
 
 2. **Bagaimana cara frontend berkomunikasi dengan backend?**
-   - Menggunakan bean `RestTemplate` (didefinisikan di `WarkopFrontendApplication`) pada class `*Process` melalui `restTemplate.exchange(...)` dengan metode `GET`, `POST`, `PUT`, dan `DELETE` ke URL `warkop.backend.url=http://localhost:8090`.
-   - Untuk response list generik (`ApiResponse<List<...>>`), dipakai `ParameterizedTypeReference` agar Jackson tahu tipe generiknya saat deserialisasi JSON.
+   - Menggunakan bean `RestTemplate` (didefinisikan di `WarkopFrontendApplication`) pada layer `*Process` melalui `restTemplate.exchange(...)` dengan metode `GET`, `POST`, `PUT`, dan `DELETE` ke URL `warkop.backend.url=http://localhost:8090`.
+   - Untuk response list generik (`ApiResponse<List<...>>`), dipakai `ParameterizedTypeReference` agar Jackson mengetahui tipe generiknya saat deserialisasi JSON.
 
-3. **Kenapa `totalHarga` dihitung ulang di backend padahal di frontend sudah ada pratinjau estimasi total?**
-   - Pratinjau di `warkop.js` hanya untuk kenyamanan UX kasir. Perhitungan resmi dilakukan di `PesananDineInService` / `PesananTakeawayService` menggunakan harga asli dari database (`menu.getHarga() * jumlah`) agar tidak bisa dimanipulasi dari sisi client/Postman.
+3. **Kenapa `totalHarga` dan `kembalian` dihitung ulang di backend padahal di frontend sudah ada pratinjau live?**
+   - Pratinjau di `warkop.js` hanya untuk UX kasir. Perhitungan resmi dilakukan di `PesananDineInService` / `PesananTakeawayService` memakai harga asli dari database (`menu.getHarga() * qty`) agar tidak bisa dimanipulasi dari sisi client/Postman.
 
-4. **Bagaimana cara kerja relasi antar tabel di JPA?**
-   - Pada entity `PesananDineIn` dan `PesananTakeaway`, relasi ke 3 data master memakai anotasi `@ManyToOne` dan `@JoinColumn(name = "..._id", nullable = false)`. Artinya banyak transaksi dapat merujuk ke satu Menu, satu Pelanggan, dan satu Karyawan.
+4. **Bagaimana cara kerja relasi antar tabel di 8 tabel `db_warkop`?**
+   - `PesananDineIn` dan `PesananTakeaway` memiliki `@ManyToOne` ke `Pelanggan`, `Karyawan`, dan `Menu`, serta `@OneToMany(cascade = CascadeType.ALL)` ke tabel detail (`pesanan_dine_in_detail` dan `pesanan_takeaway_detail`) untuk mendukung multi-menu dalam satu pesanan.
+   - Tabel `pembayaran` merujuk transaksi secara polimorfik melalui kolom `jenis_pesanan` (`DINE_IN`/`TAKEAWAY`) dan `pesanan_id`, sehingga satu tabel riwayat pembayaran dapat mencatat kedua jenis transaksi sekaligus.
 
-5. **Apa yang terjadi jika user mencoba menghapus Menu/Pelanggan/Karyawan yang sudah pernah dipakai di transaksi?**
-   - Database menolak penghapusan karena constraint Foreign Key (`DataIntegrityViolationException`). Di `MenuService`, `PelangganService`, dan `KaryawanService`, exception tersebut ditangkap setelah `flush()` lalu diubah menjadi `ServiceException` (HTTP 400) dengan pesan yang ramah untuk user, bukan error `500 Internal Server Error`.
+5. **Apa yang terjadi jika user mencoba menghapus Menu/Pelanggan/Karyawan yang sudah dipakai transaksi?**
+   - MySQL menolak penghapusan karena constraint Foreign Key (`DataIntegrityViolationException`). Di `MenuService`, `PelangganService`, dan `KaryawanService`, exception tersebut ditangkap setelah `flush()` lalu diubah menjadi `ServiceException` (HTTP 400) dengan pesan ramah, bukan error `500 Internal Server Error`.
 
-6. **Bagaimana cara kerja `datalist` pada form transaksi?**
-   - Controller frontend mengirim daftar `pelanggans`, `karyawans`, dan `menus` ke model Thymeleaf. Tag `<datalist>` merender `<option th:value="${m.id}" th:label="...">`. Saat user memilih item, nilai ID masuk ke `th:field="*{menu.id}"` sehingga Spring MVC otomatis membentuk objek `pesanan.menu.id` untuk dikirim ke backend.
+6. **Bagaimana mekanisme pemisahan Pelanggan Member dan Non-Member?**
+   - Pelanggan yang didaftarkan melalui `/pelanggan/add` wajib memiliki No. HP aktif dan disimpan dengan `tipePelanggan = "MEMBER"`.
+   - Nama pelanggan baru yang langsung diketik saat memesan di form Dine-In/Takeaway dibuat otomatis oleh `PesananFormHelper` dengan `tipePelanggan = "NON_MEMBER"` agar tidak mencemari daftar Member, dan sewaktu-waktu dapat di-upgrade lewat tombol **Jadikan Member** (`/pelanggan/update?id=...&promote=true`).
 
-7. **Bagaimana cara kerja Modal Konfirmasi Hapus (`#modalDelete`)?**
-   - Setiap tombol *Hapus* menyimpan atribut `data-item-id` dan `data-item-label`. Saat modal Bootstrap dibuka, event listener `show.bs.modal` di `static/js/warkop.js` membaca atribut tersebut dan memasukkannya ke input hidden `#deleteItemId` dan field readonly `#deleteItemLabel` di dalam form `POST /.../delete`.
+7. **Bagaimana jaminan konsistensi stok menu saat multi-menu dipesan, diubah, atau dihapus?**
+   - Seluruh operasi `save`, `update`, dan `delete` di `PesananDineInService` dan `PesananTakeawayService` berjalan dalam `@Transactional(rollbackFor = ServiceException.class)`. Jika salah satu item di keranjang stoknya kurang, seluruh transaksi di-rollback sehingga stok item lain tidak ikut terpotong. Saat pesanan diubah atau dihapus, stok seluruh detail lama dikembalikan otomatis.
 
-8. **Bagaimana notifikasi sukses/gagal (Toast) bisa muncul setelah redirect?**
-   - Controller frontend menyimpan `toastMessage` dan `toastType` ke `RedirectAttributes.addFlashAttribute(...)`. Setelah redirect, fragment `toast` di `templates/fragments/layout.html` menampilkannya, dan `warkop.js` otomatis menjalankan `new bootstrap.Toast(toastEl).show()`.
+8. **Bagaimana cara kerja Modal Konfirmasi Hapus (`#modalDelete`) dan Notifikasi Toast?**
+   - Tombol *Hapus* menyimpan atribut `data-item-id` dan `data-item-label`; saat modal Bootstrap dibuka (`show.bs.modal` di `warkop.js`), nilai dimasukkan ke form `POST /.../delete`.
+   - Setelah proses selesai dan redirect, controller mengirim `toastMessage` dan `toastType` lewat `RedirectAttributes.addFlashAttribute(...)` yang otomatis ditampilkan oleh `bootstrap.Toast` pada `templates/fragments/layout.html`.
 
-9. **Apa perbedaan `PesananDineIn` dan `PesananTakeaway`?**
-   - Keduanya sama-sama memiliki relasi `@ManyToOne` ke `Pelanggan`, `Karyawan`, dan `Menu`, nomor pesanan otomatis, serta hitung total otomatis.
-   - `PesananDineIn` mencatat `nomor_meja` dan memakai prefix nomor `DI-`, sedangkan `PesananTakeaway` mencatat `metode_ambil` (`Ambil Sendiri`, `GoFood`, `GrabFood`, `ShopeeFood`) dan memakai prefix nomor `TA-`.
+9. **Apakah payload QRIS disimpan di database?**
+   - Tidak. Payload QRIS dibentuk dinamis di sisi browser oleh `static/js/qris.js` mengikuti standar **EMVCo TLV** (Merchant ID, mata uang `360` IDR, nominal tag `54`, nomor pesanan tag `62`, dan checksum **CRC-16/CCITT-FALSE** di tag `63`) lalu dirender menjadi SVG dengan `qrcode-generator`. Yang disimpan permanen di database MySQL adalah status pembayaran, metode bayar, uang bayar, kembalian, dan bukti pembayaran (`PAY-...`) di tabel `pembayaran`.
 
-10. **Bagaimana cara kerja QRIS di halaman struk & modal?**
-    - Di `static/js/qris.js`, payload QRIS dibentuk mengikuti format EMVCo TLV (Merchant ID, kode mata uang `360` IDR, nominal tag `54`, nomor pesanan tag `62`, dan checksum **CRC-16/CCITT-FALSE** di tag `63`), lalu dirender menjadi SVG menggunakan library `qrcode-generator`.
+10. **Bagaimana cakupan pengujian otomatis (automated testing) di proyek ini?**
+    - **Backend:** 10 test class / **45 kasus uji** (6 ControllerTest + 4 ServiceTest, termasuk `PembayaranControllerTest` & `PembayaranServiceTest`).
+    - **Frontend:** 2 test class / **6 kasus uji** (`FrontendViewRenderTest` 5 uji yang memverifikasi HTTP 200 untuk seluruh **29 rute**, multi-menu cart, Member/Non-Member, Bayar Nanti & bayar Tunai + `WarkopFrontendApplicationTests`).

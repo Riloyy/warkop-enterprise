@@ -1,6 +1,6 @@
 # Warkop Nusantara — Proyek UAS Pemrograman Java Web & Enterprise (PG191)
 
-Aplikasi web enterprise full-stack (**Spring Boot Backend REST API + Spring Web & Thymeleaf Frontend** terintegrasi via `RestTemplate`) untuk pengelolaan operasional warkop: **3 Data Master** dan **2 Data Transaksi** lengkap dengan CRUD, validasi relasi, nomor transaksi otomatis, validasi & pengurangan stok menu, tanggal pesanan yang selalu hari ini, form pemesanan multi-menu dengan panel samping, konfirmasi pembayaran multi-metode (Tunai, QRIS dengan timer 5 menit, Transfer Bank, atau Bayar Nanti) sebelum pesanan disimpan, pemisahan pelanggan Member dan Non-Member, daftar transaksi gabungan per transaksi, riwayat pembayaran terpusat, unit test, dan koleksi Postman.
+Aplikasi web enterprise full-stack (**Spring Boot Backend REST API + Spring Web & Thymeleaf Frontend** terintegrasi via `RestTemplate`) untuk pengelolaan operasional warkop: **3 Data Master** dan **2 Data Transaksi** lengkap dengan CRUD, validasi relasi, nomor transaksi otomatis, validasi & pengurangan stok menu, tanggal pesanan yang selalu hari ini, form pemesanan multi-menu (header–detail) dengan panel samping, konfirmasi pembayaran multi-metode (Tunai, QRIS dengan timer 5 menit, Transfer Bank, atau Bayar Nanti) sebelum pesanan disimpan, pemisahan pelanggan Member dan Non-Member, riwayat pembayaran terpusat, unit test, dan koleksi Postman.
 
 ## Arsitektur Aplikasi
 
@@ -14,11 +14,11 @@ warkop-frontend (Port 8080)
   └── Model (Menu, Pelanggan, Karyawan, PesananDineIn, PesananTakeaway, PesananDineInDetail, PesananTakeawayDetail, Pembayaran, GabunganPesanan, Status, ApiResponse)
         │  REST API (JSON)
         ▼
-warkop-enterprise Backend (Port 8090)
+warkop-backend (Port 8090)
   ├── Controller (@RestController)
   ├── Service (Validasi relasi, nomor transaksi otomatis, hitung total harga, validasi & pengurangan stok, tanggal pesanan selalu hari ini, status pembayaran)
   ├── Repository (Spring Data JPA)
-  └── Entity (@Entity, @ManyToOne, @JoinColumn)
+  └── Entity (@Entity, @ManyToOne, @OneToMany, @JoinColumn)
         │  JDBC / Hibernate
         ▼
 MySQL Database (`db_warkop`)
@@ -163,7 +163,7 @@ Alur pemesanan di frontend:
 - Menu **Dine-In / Takeaway** pada bilah atas langsung membuka halaman **Buat Pesanan** (`/pesanan-dine-in/add`, `/pesanan-takeaway/add`).
 - Pelanggan cukup mengetik nama (pelanggan baru dibuat otomatis sebagai **Non-Member** dan dapat di-upgrade menjadi Member dari halaman Pelanggan; pendaftaran Member terdaftar dilakukan terpisah lewat **Tambah Member**), karyawan dipilih dari dropdown nama, lalu klik kartu menu di panel samping untuk menambahkan menu ke daftar pesanan (`+` / `−` / `Hapus`), dengan perkiraan total yang ter-update langsung. Input angka rupiah memakai titik ribuan otomatis.
 - Saat tombol **Buat Pesanan** diklik, pesanan **belum disimpan** — muncul modal pembayaran dengan pilihan metode **Tunai** (input uang diterima + hitung kembalian otomatis), **QRIS** (kode QR dinamis sesuai nominal dengan hitung mundur 5 menit), **Transfer Bank** (info rekening BCA/Mandiri + tombol salin nomor), dan **Bayar Nanti** (simpan sebagai Belum Lunas). Tiga tombol di bawahnya: tombol utama menyesuaikan metode yang dipilih (pesanan disimpan lalu masuk ke daftar transaksi, berstatus Lunas atau Belum Lunas sesuai pilihan), **Ubah** (kembali ke form dengan data terakhir tetap utuh), **Batal** (form dikosongkan lagi). Jika timer QRIS habis, tombol utama dinonaktifkan sampai pesanan diubah.
-- Daftar transaksi menampilkan **satu baris per transaksi** (baris-baris dengan pelanggan, karyawan, tanggal, dan konteks yang sama digabung memakai model `GabunganPesanan`), dengan menu tampil sebagai chip `Nama × jumlah`, jumlah dan total gabungan, status **Lunas · metode** / **Belum Lunas**, serta tombol **Info Bayar** (buka modal pembayaran multi-metode, termasuk untuk pesanan yang sudah lunas), **Struk**, **Detail**, **Ubah**, dan **Hapus**. Pembayaran yang lunas tercatat otomatis di halaman **Riwayat Pembayaran** (`/pembayaran/`) dan dapat difilter per metode (Tunai, QRIS, Transfer).
+- Daftar transaksi menampilkan **satu baris per transaksi** (header beserta seluruh item `details` multi-menu yang tersimpan di `pesanan_dine_in_detail` / `pesanan_takeaway_detail`), dengan menu tampil sebagai chip `Nama × jumlah`, jumlah dan total gabungan, status **Lunas · metode** / **Belum Lunas**, serta tombol **Bayar** / **Info Bayar** (buka modal pembayaran multi-metode, termasuk ringkasan untuk pesanan yang sudah lunas), **Struk**, **Detail**, **Ubah**, dan **Hapus**. Pembayaran yang lunas tercatat otomatis di halaman **Riwayat Pembayaran** (`/pembayaran/`) dan dapat difilter per metode (Tunai, QRIS, Transfer).
 
 ### 3. Muat Data Contoh Demo (`seed.sql`)
 Untuk mengisi database dengan data contoh siap presentasi (`8 Menu`, `5 Pelanggan`, `4 Karyawan`, `5 Pesanan Dine-In`, `5 Pesanan Takeaway`, `6 Riwayat Pembayaran`):
@@ -180,7 +180,7 @@ Import file `warkop.postman_collection.json` ke Postman (`baseUrl = http://local
 ### 5. Bahan Presentasi UAS
 - Slide Presentasi: `Presentasi_UAS_Warkop_Nusantara.pptx`
 - Panduan Demo & Tanya Jawab Kelompok: `PANDUAN_PRESENTASI_UAS.md`
-- Visualisasi Interaktif Alur & Arsitektur 3D (`/arc`): `http://localhost:8080/arc/` (7 skenario alur end-to-end dengan kode asli & animasi 3D isometric)
+- Visualisasi Interaktif Alur & Arsitektur 3D (`/arc`): `http://localhost:8080/arc/` (9 skenario alur end-to-end dengan kode asli & animasi 3D isometric)
 
 ## Daftar Endpoint Backend (Port `8090`)
 
